@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>S5 英文分 Part 互動練習網站</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter & Noto Sans TC fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold text-slate-900">S5 英文溫習練習網站</h1>
+        <p class="text-xs sm:text-sm text-slate-500">Unit 6 Using Modals &amp; Test 2 Revision（學習筆記 + 13 個練習）</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+        <button id="go-home-btn" type="button" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition font-semibold">
+          主頁
+        </button>
+        <span id="global-score" class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+          已完成：0 / 13
+        </span>
+        <button id="reset-all-btn" type="button" class="px-3 py-1.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 transition font-medium">
+          全部重設
+        </button>
+      </div>
+    </div>
+
+    <!-- Separated prominent Study Notes button + Practice Part tabs -->
+    <div class="max-w-5xl mx-auto px-4 pb-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+      <div id="study-nav-slot" class="shrink-0 sm:pr-3 sm:border-r sm:border-slate-200">
+        <!-- Prominent Study Notes button rendered by JavaScript -->
+      </div>
+      <nav id="part-tabs" aria-label="練習部分切換" class="flex-1 flex gap-2 overflow-x-auto">
+        <!-- Practice tabs rendered by JavaScript -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-5xl mx-auto px-4 py-6">
+    <!-- Non-blocking toast message box -->
+    <div id="toast" class="hidden mb-4 px-4 py-3 rounded-xl text-sm font-medium border transition"></div>
+
+    <!-- Dedicated Home Page View -->
+    <section id="home-view" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">選擇要練習的單元</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">所有作答與目前進度都會自動儲存在瀏覽器，離開後回來可繼續作答。</p>
+        </div>
+        <button id="continue-last-btn" type="button" class="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 font-semibold text-sm transition">
+          繼續上次練習 →
+        </button>
+      </div>
+      <div id="home-study-slot">
+        <!-- Prominent Study Notes banner rendered by JavaScript -->
+      </div>
+      <div id="home-parts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Home practice part cards rendered by JavaScript -->
+      </div>
+    </section>
+
+    <!-- Active Part Card -->
+    <section id="part-container" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 md:p-8">
+      <!-- Dynamic Part content rendered by JavaScript -->
+    </section>
+
+    <!-- Bottom Prev / Next Navigation -->
+    <div id="bottom-nav" class="mt-6 flex items-center justify-between gap-3">
+      <button id="prev-part-btn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-medium text-sm transition">
+        ← 上一個練習
+      </button>
+      <span id="part-indicator" class="text-xs sm:text-sm text-slate-500 font-medium text-center"></span>
+      <button id="next-part-btn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed font-medium text-sm transition">
+        下一個練習 →
+      </button>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * All 13 practice parts + 1 unified Study Notes section (including 3-article summaries).
+     */
+    const PARTS = [
+      {
+        id: 'part1',
+        shortTitle: 'Modals 填空 (Act. 2)',
+        badge: 'Unit 6 · Activity 2',
+        title: 'Complete the sentences with the modals from the box',
+        instruction: '從字庫選擇或輸入適當的情態動詞（點選字庫詞彙可自動填入目前聚焦的空格）。',
+        type: 'fill',
+        wordBank: [
+          'can', 'could', 'did not have to', 'has to', 'have to',
+          'may have', 'must not', 'were able to', 'were not supposed to', 'will'
+        ],
+        items: [
+          {
+            num: 1,
+            segments: ['This paper ', ' examine the life of Malcolm X, an American civil rights leader in the 1960s.'],
+            answers: [['will']],
+            note: '陳述論文將探討的內容，用 will。'
+          },
+          {
+            num: 2,
+            segments: ['King Tut’s mother ', ' been one of his father’s sisters. Researchers are not completely sure. The evidence ', ' more definitively prove this theory.'],
+            answers: [['may have'], ['could']],
+            note: '對過去不確定的推測用 may have + p.p.；表達可能性用 could。'
+          },
+          {
+            num: 3,
+            segments: ['Recent surveys show that high school ', ' often be very stressful for students. Students ', ' learn to let go of the stress. They ', ' be afraid to talk to a counselor if their stress becomes unbearable.'],
+            answers: [['can'], ['have to'], ['must not']],
+            note: '一般可能性用 can；必要性用 have to；勸阻／禁止用 must not。'
+          },
+          {
+            num: 4,
+            segments: ['Laptops started becoming mainstream in the 1990s, giving rise to increased mobility. An office worker ', ' work in an office anymore. The laptop meant that a person ', ' work anywhere.'],
+            answers: [['did not have to'], ['has to', 'could']],
+            note: '過去不再需要用 did not have to；若依剩餘字庫則為 has to（亦可接受 could）。'
+          },
+          {
+            num: 5,
+            segments: ['Although some of the children in the 2002 study did eat the sweets, they ', '. Some of them ', ' control their impulses better than others.'],
+            answers: [['were not supposed to'], ['were able to']],
+            note: '原本不應該做的事用 were not supposed to；過去成功做到用 were able to。'
+          }
+        ]
+      },
+      {
+        id: 'part2',
+        shortTitle: 'Hedging 改寫 (Act. 6)',
+        badge: 'Unit 6 · Activity 6 (Common Error 6.3)',
+        title: 'Rewrite the sentences using the expressions in the box',
+        instruction: '使用字庫中的緩衝語氣（hedging）表達改寫句子，可有多於一種合理寫法。',
+        type: 'rewrite',
+        wordBank: [
+          'There may be', 'may look like', 'it might be', 'I would predict that',
+          'I would argue that', 'It could', 'I would suggest that', 'may have been'
+        ],
+        items: [
+          {
+            num: 1,
+            prompt: 'Maybe there will be human colonies on Mars as early as the year 2030.',
+            sample: 'There may be human colonies on Mars as early as the year 2030.',
+            keywords: ['there may be']
+          },
+          {
+            num: 2,
+            prompt: 'I think that for native speakers of English, Spanish is a relatively easy language to learn.',
+            sample: 'I would argue that for native speakers of English, Spanish is a relatively easy language to learn.',
+            keywords: ['i would argue that', 'i would suggest that']
+          },
+          {
+            num: 3,
+            prompt: 'Maybe the whale shark looks like a whale, but in fact it is a fish.',
+            sample: 'The whale shark may look like a whale, but in fact it is a fish.',
+            keywords: ['may look like']
+          },
+          {
+            num: 4,
+            prompt: 'I think the Sixth Symphony is proof that Beethoven was, at heart, a romantic composer.',
+            sample: 'I would suggest that the Sixth Symphony is proof that Beethoven was, at heart, a romantic composer.',
+            keywords: ['i would suggest that', 'i would argue that']
+          },
+          {
+            num: 5,
+            prompt: 'Maybe it will cost the city of Los Angeles more than $2 billion to fund its plan to create affordable housing for its homeless population.',
+            sample: 'It could cost the city of Los Angeles more than $2 billion to fund its plan to create affordable housing for its homeless population.',
+            keywords: ['it could']
+          },
+          {
+            num: 6,
+            prompt: 'Considering the recent shaky performance of the stock market, I think the U.S. Federal Reserve probably will not raise interest rates again this year.',
+            sample: 'Considering the recent shaky performance of the stock market, I would predict that the U.S. Federal Reserve will not raise interest rates again this year.',
+            keywords: ['i would predict that']
+          },
+          {
+            num: 7,
+            prompt: 'Despite the academic advantages it offers, I think a year-round school calendar is not a practical alternative for the Glendale school system.',
+            sample: 'Despite the academic advantages it offers, it might be that a year-round school calendar is not a practical alternative for the Glendale school system.',
+            keywords: ['it might be', 'i would argue that']
+          },
+          {
+            num: 8,
+            prompt: 'Some would say that maybe the personal computer was the most important invention of the late 20th century.',
+            sample: 'Some would say that the personal computer may have been the most important invention of the late 20th century.',
+            keywords: ['may have been']
+          }
+        ]
+      },
+      {
+        id: 'part3',
+        shortTitle: '學術 Modal 搭配 (Act. 7)',
+        badge: 'Unit 6 · Activity 7 (Academic Vocabulary)',
+        title: 'Modal + Verb Combinations Frequently Used in Academic Writing',
+        instruction: '使用上方學術寫作常見的 Modal + Verb 組合完成句子（頁邊被裁切的兩個片語已補齊：should be taken、would have been）。',
+        type: 'fill',
+        wordBank: [
+          'can help', 'cannot be', 'could lead', 'may be', 'may need',
+          'may result', 'might have', 'must be received', 'should be taken', 'would have been'
+        ],
+        items: [
+          {
+            num: 1,
+            tag: 'Education',
+            segments: ['Proof of a recent physical exam ', ' before students can attend public schools in most states.'],
+            answers: [['must be received']]
+          },
+          {
+            num: 2,
+            tag: 'Genetics',
+            segments: ['Research from the University of North Carolina suggests that genes rather than the home environment ', ' the reason why some children tend to resist trying new foods.'],
+            answers: [['may be']]
+          },
+          {
+            num: 3,
+            tag: 'Psychology',
+            segments: ['Interestingly, some high-school graduates appeared unworried about their own adjustment to college and instead expressed concern that their parents ', ' a difficult time adjusting to their new status as “empty nesters.”'],
+            answers: [['might have']]
+          },
+          {
+            num: 4,
+            tag: 'Law',
+            segments: ['According to the Federal Rules of Evidence, a married person ', ' compelled to testify against his or her spouse in a court of law.'],
+            answers: [['cannot be']]
+          },
+          {
+            num: 5,
+            tag: 'Ecology',
+            segments: ['In the next 50 years, habitat loss caused by human activity ', ' to the extinction of one-fourth of the world’s plants and animals.'],
+            answers: [['could lead']],
+            note: '原書空格後接 the extinction，搭配字庫片語為 could lead (to)。'
+          },
+          {
+            num: 6,
+            tag: 'Health',
+            segments: ['Athletes, people who exercise a lot, and people who live in warm climates where they sweat a lot ', ' to supplement their food with extra salt in order to maintain the proper electrolyte balance in the blood.'],
+            answers: [['may need']]
+          },
+          {
+            num: 7,
+            tag: 'Geology',
+            segments: ['During the first hours after an asteroid hit the earth 66 million years ago, scientists say there ', ' total darkness.'],
+            answers: [['would have been']]
+          },
+          {
+            num: 8,
+            tag: 'Medicine',
+            segments: ['Thyroid medication ', ' first thing in the morning on an empty stomach.'],
+            answers: [['should be taken']]
+          },
+          {
+            num: 9,
+            tag: 'Botany',
+            segments: ['Mulch serves several purposes in a garden. It ', ' save water, prevent weeds, and protect fragile plants from both heat and cold.'],
+            answers: [['can help']]
+          },
+          {
+            num: 10,
+            tag: 'Business',
+            segments: ['Economists predict that an increase in California’s business tax rate ', ' in businesses relocating overseas or to states with a more favorable business climate.'],
+            answers: [['may result']]
+          }
+        ]
+      },
+      {
+        id: 'part4',
+        shortTitle: '綜合選擇與改錯 (Act. 8)',
+        badge: 'Unit 6 · Activity 8 (Review Quiz)',
+        title: 'Multiple Choice (1–5) & Error Correction (6–8)',
+        instruction: '第 1–5 題選出最佳選項；第 6–8 題點選畫線錯誤處並輸入正確寫法。',
+        type: 'review',
+        mcItems: [
+          {
+            num: 1,
+            stem: 'It is estimated that by 2025, Tokyo _____ a population of roughly 40 million people.',
+            options: ['a. could to have', 'b. must have', 'c. will have', 'd. maybe has'],
+            answer: 2
+          },
+          {
+            num: 2,
+            stem: 'A shortage of trained pilots _____ cause some smaller airlines to cut flights and reduce service to smaller airports.',
+            options: ['a. should', 'b. might be', 'c. will maybe', 'd. could soon'],
+            answer: 3
+          },
+          {
+            num: 3,
+            stem: 'Some people say that the extensive flood damage following Hurricane Katrina in August 2005 _____ prevented if the flood walls had been double-checked.',
+            options: ['a. was supposed to be', 'b. might have been', 'c. might be', 'd. was able to be'],
+            answer: 1
+          },
+          {
+            num: 4,
+            stem: 'The World Health Organization recommends that healthy adults _____ eat less than 2,000 mg of sodium and at least 3,510 mg of potassium per day.',
+            options: ['a. should', 'b. would', 'c. will', 'd. maybe'],
+            answer: 0
+          },
+          {
+            num: 5,
+            stem: 'Various studies tried to show that ancient people _____ blue as a distinct color, separate from green.',
+            options: ['a. should not have seen', 'b. did not have to see', 'c. were not able to see', 'd. will see'],
+            answer: 2
+          }
+        ],
+        errorItems: [
+          {
+            num: 6,
+            parts: [
+              { text: 'Because of', underlined: true },
+              { text: ' their size, keen eyesight, and powerful kick, adult giraffes are not ', underlined: false },
+              { text: 'usually attacked', underlined: true },
+              { text: ' by predators, but young giraffes ', underlined: false },
+              { text: 'may to be killed', underlined: true },
+              { text: ' by lions ', underlined: false },
+              { text: 'as well as', underlined: true },
+              { text: ' leopards and hyenas. Only one-fourth to one-half of baby giraffes ', underlined: false },
+              { text: 'reach', underlined: true },
+              { text: ' adulthood.', underlined: false }
+            ],
+            wrongText: 'may to be killed',
+            corrections: ['may be killed'],
+            note: '情態動詞 may 後面直接接原形動詞 be，不加 to。'
+          },
+          {
+            num: 7,
+            parts: [
+              { text: 'A hypothetical essay ', underlined: false },
+              { text: 'written', underlined: true },
+              { text: ' by G. M. Trevelyan in 1907 speculated ', underlined: false },
+              { text: 'that', underlined: true },
+              { text: ' England ', underlined: false },
+              { text: 'would have suffered', underlined: true },
+              { text: ' economically and many people ', underlined: false },
+              { text: 'would have starve', underlined: true },
+              { text: ' if the Duke of Wellington ', underlined: false },
+              { text: 'had not defeated', underlined: true },
+              { text: ' Napoleon at the Battle of Waterloo in 1815.', underlined: false }
+            ],
+            wrongText: 'would have starve',
+            corrections: ['would have starved'],
+            note: 'would have 後面需接過去分詞 starved。'
+          },
+          {
+            num: 8,
+            parts: [
+              { text: 'In', underlined: true },
+              { text: ' 2014, physicists used a ', underlined: false },
+              { text: 'scientific process', underlined: true },
+              { text: ' called carbon dating ', underlined: false },
+              { text: 'to prove', underlined: true },
+              { text: ' that a famous painting, once ', underlined: false },
+              { text: 'thought to be', underlined: true },
+              { text: ' the work of the French painter Ferdinand Leger, ', underlined: false },
+              { text: 'could not has been', underlined: true },
+              { text: ' painted by him.', underlined: false }
+            ],
+            wrongText: 'could not has been',
+            corrections: ['could not have been'],
+            note: '情態動詞 could not 後面必須接原形 have，不可用 has。'
+          }
+        ]
+      },
+      {
+        id: 'part5',
+        shortTitle: '無人車短文編修 (Act. 10)',
+        badge: 'Unit 6 · Activity 10 (Steps to Composing)',
+        title: 'Driverless Cars — 10 Editing Steps',
+        instruction: '閱讀原文並勾選完成的編修步驟，下方可作答並展開參考修訂稿對照。',
+        type: 'composing',
+        essayTitle: 'Driverless Cars',
+        paragraphs: [
+          '¹ The development of autonomous driving systems—driverless cars—has advanced rapidly since Google introduced the first driverless vehicle in 2012. ² Several U.S. states have passed laws allowing driverless cars. ³ Some experts predict that driverless cars will be in wide use all over the world by the year 2020.',
+          '⁴ Driverless cars would offer some important advantages, according to their supporters. ⁵ First is the reduced risk of crashes. ⁶ The vehicles are operated by computers instead of error-prone human drivers. ⁷ Second is better traffic flow thanks to coordination between vehicles. ⁸ This eliminates the need for traffic signals. ⁹ Third, and possibly most significant, is the ability of passengers to use travel time in any way they choose.',
+          '¹⁰ But new research from the University of Leeds warns that driverless cars will change our relationship with our cars and will possibly reduce or eliminate these benefits. ¹¹ Lead author Dr. Zia Wadud explains that driverless cars will cause an actual increase in car use because people who want to use their commute time efficiently will use driverless cars instead of public transportation. ¹² In the worst case, this change will increase road use by as much as 60 percent. ¹³ This is according to the Leeds study. ¹⁴ Moreover, possible higher speed limits because of the improved safety of driverless cars will reduce energy efficiency.',
+          '¹⁵ The Leeds researchers conclude that driverless technology will have both pros and cons. ¹⁶ In the end, they say, governments will need to determine the best way to manage these impacts.'
+        ],
+        steps: [
+          '1. Replace "driverless cars" in sentences 2, 4, 10, and 11 with varied phrases (driverless vehicles, driverless technology, autonomous vehicles, autonomous driving systems, autonomous cars).',
+          '2. Combine sentences 2 and 3.',
+          '3. Combine sentences 5 and 6 with since.',
+          '4. Combine sentences 7 and 8 by changing sentence 8 to a phrase beginning with eliminating.',
+          '5. Replace But in sentence 10 with a transition (e.g., However,).',
+          '6. Replace will with may, might, or could in sentences 3, 10 (twice), 11 (twice), and 12.',
+          '7. Eliminate This is in sentence 13 and combine sentences 12 and 13.',
+          '8. In sentence 14, change will to a "softer" modal (e.g., may, might, or could).',
+          '9. Insert an adverb in sentence 15 to boost the force of the conclusion (e.g., clearly / strongly).',
+          '10. Add probably in sentence 16.'
+        ],
+        modelRevision:
+          'The development of autonomous driving systems—driverless cars—has advanced rapidly since Google introduced the first driverless vehicle in 2012. Several U.S. states have passed laws allowing driverless vehicles, and some experts predict that they may be in wide use all over the world by the year 2020.\n\n' +
+          'Autonomous vehicles would offer some important advantages, according to their supporters. First is the reduced risk of crashes since the vehicles are operated by computers instead of error-prone human drivers. Second is better traffic flow thanks to coordination between vehicles, eliminating the need for traffic signals. Third, and possibly most significant, is the ability of passengers to use travel time in any way they choose.\n\n' +
+          'However, new research from the University of Leeds warns that autonomous cars might change our relationship with our cars and could possibly reduce or eliminate these benefits. Lead author Dr. Zia Wadud explains that autonomous driving systems may cause an actual increase in car use because people who want to use their commute time efficiently might use them instead of public transportation. In the worst case, this change could increase road use by as much as 60 percent, according to the Leeds study. Moreover, possible higher speed limits because of the improved safety of driverless cars may reduce energy efficiency.\n\n' +
+          'The Leeds researchers clearly conclude that driverless technology will have both pros and cons. In the end, they say, governments will probably need to determine the best way to manage these impacts.'
+      },
+      {
+        id: 'part6',
+        shortTitle: 'Vocab 字庫填空 (A)',
+        badge: 'Test 2 Revision · Vocab Part A',
+        title: 'Vocabulary P4 Unit 4 — Fill in the Blanks',
+        instruction: '從 Word Bank 選出正確詞彙或片語填入空格，每項只用一次。',
+        type: 'fill',
+        wordBank: [
+          'a backlash to', 'beg the question of', 'by-product', 'conventional thinking',
+          'game changer', 'swap out', 'the holy grail', 'vertiport',
+          'weather the gauntlet', 'wingspan'
+        ],
+        items: [
+          { num: 1, segments: ['Industry experts believe a safe, long-range hydrogen airliner would be a true ', ' for green travel.'], answers: [['game changer']] },
+          { num: 2, segments: ['Instead of copying traditional tube-shaped planes, the startup challenged ', ' with a wide flying-wing design.'], answers: [['conventional thinking']] },
+          { num: 3, segments: ['Any radical aircraft design must ', ' of strict government safety inspections before carrying passengers.'], answers: [['weather the gauntlet']] },
+          { num: 4, segments: ['For aerospace engineers, a lightweight battery that can power a large passenger jet across the ocean remains ', '.'], answers: [['the holy grail']] },
+          { num: 5, segments: ['Rather than building a brand-new plane, mechanics can ', ' the old piston engine and install an electric motor.'], answers: [['swap out']] },
+          { num: 6, segments: ['Local residents organized ', ' the noisy new airport expansion project.'], answers: [['a backlash to']] },
+          { num: 7, segments: ['Electric air taxis will take off and land vertically from a rooftop ', ' in the city center.'], answers: [['vertiport']] },
+          { num: 8, segments: ['Unlike fossil fuels, hydrogen fuel cells produce clean water vapor as their only ', '.'], answers: [['by-product']] },
+          { num: 9, segments: ['The experimental solar plane has a massive ', ' wider than a commercial jumbo jet.'], answers: [['wingspan']] },
+          { num: 10, segments: ['Building thousands of electric aircraft will ', ' where all the clean electricity to charge them will come from.'], answers: [['beg the question of']] }
+        ]
+      },
+      {
+        id: 'part7',
+        shortTitle: '詞性變化 (B)',
+        badge: 'Test 2 Revision · Vocab Part B',
+        title: 'Word Form Change',
+        instruction: '將括號內的字詞改為正確的詞性與文法形式。',
+        type: 'fill',
+        wordBank: [],
+        items: [
+          { num: 1, segments: ['Every new passenger plane must pass years of strict safety tests before receiving official ', '. (CERTIFY)'], answers: [['certification']] },
+          { num: 2, segments: ['Engineers designed a smooth, ', ' body that cuts through the air with much less drag. (STREAMLINE)'], answers: [['streamlined']] },
+          { num: 3, segments: ['Electric air taxis will only succeed if ticket prices become ', ' for everyday commuters. (AFFORD)'], answers: [['affordable']] },
+          { num: 4, segments: ['Flying-wing aircraft look strange, but their fuel-saving potential makes them an ', ' option for designers. (INTRIGUE)'], answers: [['intriguing']] },
+          { num: 5, segments: ['Battery-powered regional planes could cause major ', ' to traditional short-haul airlines. (DISRUPT)'], answers: [['disruption', 'disruptions']] },
+          { num: 6, segments: ['Dozens of ', ' aerospace startups are racing to build the first commercial electric airliner. (ASPIRE)'], answers: [['aspiring']] },
+          { num: 7, segments: ['Many ', ' worry that green technology is developing too slowly to prevent severe climate damage. (ENVIRONMENT)'], answers: [['environmentalists']] },
+          { num: 8, segments: ['Lightweight carbon materials are already widely used in the ', ' of modern aircraft wings. (MANUFACTURE)'], answers: [['manufacturing', 'manufacture']] }
+        ]
+      },
+      {
+        id: 'part8',
+        shortTitle: '克漏字短文 (C)',
+        badge: 'Test 2 Revision · Vocab Part C',
+        title: 'Cloze Passage',
+        instruction: '從 Word Bank 選出最適合的詞彙填入短文 (1)–(10) 空格中。',
+        type: 'fill',
+        wordBank: [
+          'commonplace', 'composite', 'hydrogen', 'resemble', 'retrofit',
+          'shuttle', 'stringent', 'suburb', 'vapor', 'zero-emission'
+        ],
+        items: [
+          {
+            num: 1,
+            inlineParagraph: true,
+            segments: [
+              'Engineers are exploring radical new designs to replace traditional tube-and-wing planes. Some futuristic concepts (1) ',
+              ' a giant flying boomerang and are built from ultra-light (2) ',
+              ' materials to save fuel. Other companies are looking beyond jet fuel entirely by testing (3) ',
+              ' propulsion. Because burning this gas produces only water (4) ',
+              ' instead of carbon dioxide, it promises truly (5) ',
+              ' flight. Meanwhile, electric aircraft are moving from a rare oddity toward something much more (6) ',
+              '. Before electric air taxis can (7) ',
+              ' commuters from a city center to a nearby (8) ',
+              ', they must meet (9) ',
+              ' safety rules. In the meantime, some engineers prefer to (10) ',
+              ' older, reliable workhorses with clean electric motors rather than building brand-new planes from scratch.'
+            ],
+            answers: [
+              ['resemble'], ['composite'], ['hydrogen'], ['vapor'], ['zero-emission'],
+              ['commonplace'], ['shuttle'], ['suburb'], ['stringent'], ['retrofit']
+            ]
+          }
+        ]
+      },
+      {
+        id: 'part9',
+        shortTitle: '文法選擇題 (1–20)',
+        badge: 'Test 2 Revision · Grammar Part A',
+        title: 'Multiple Choice (Questions 1–20)',
+        instruction: '選出最佳選項以完成每個句子（涵蓋情態動詞、介系詞與詞性變化）。',
+        type: 'mc',
+        items: [
+          { num: 1, stem: 'Students _____ bring smartphones into the exam hall. It is strictly forbidden!', options: ['a. don’t have to', 'b. mustn’t', 'c. needn’t', 'd. couldn’t'], answer: 1 },
+          { num: 2, stem: 'The math test was super hard, but after studying all week, Leo _____ pass it.', options: ['a. could', 'b. was able to', 'c. must have', 'd. had to'], answer: 1 },
+          { num: 3, stem: 'All science lab reports _____ by 5:00 PM this Friday.', options: ['a. must to be submitted', 'b. must submit', 'c. must be submitted', 'd. must have submit'], answer: 2 },
+          { num: 4, stem: 'Look at the light under Maya’s door. She _____ for tomorrow’s history quiz right now.', options: ['a. must be studying', 'b. must study', 'c. must have studied', 'd. can be studying'], answer: 0 },
+          { num: 5, stem: 'Sam _____ about the basketball match—he was talking about it excitedly ten minutes ago!', options: ['a. mustn’t have forgotten', 'b. can’t have forgotten', 'c. didn’t have to forget', 'd. shouldn’t forget'], answer: 1 },
+          { num: 6, stem: 'You _____ forget your umbrella today, or you’ll get completely soaked on the way home.', options: ['a. had better not', 'b. ought not', 'c. don’t have to', 'd. couldn’t'], answer: 0 },
+          { num: 7, stem: 'I brought three extra pens to the exam, but the school gave everyone a pen. I _____ them!', options: ['a. didn’t need to bring', 'b. mustn’t have brought', 'c. needn’t have brought', 'd. couldn’t bring'], answer: 2 },
+          { num: 8, stem: 'Our coach looked really angry after the match, so nobody _____ ask for a day off.', options: ['a. dare not to', 'b. didn’t dare to', 'c. dared not to', 'd. doesn’t dare'], answer: 1 },
+          { num: 9, stem: 'The school bus _____ arrive at 7:30 AM, but it was delayed by heavy traffic.', options: ['a. is supposed to', 'b. was supposed to', 'c. was allowed to', 'd. had better'], answer: 1 },
+          { num: 10, stem: 'Research indicates that late-night gaming _____ linked to lower concentration in class.', options: ['a. maybe', 'b. may to be', 'c. may be', 'd. might have'], answer: 2 },
+          { num: 11, stem: 'Recent surveys have revealed a sharp increase _____ the number of commuters using electric bicycles, with an average increase _____ 15% over the last twelve months.', options: ['A) in / of', 'B) of / in', 'C) to / at', 'D) on / for'], answer: 0 },
+          { num: 12, stem: 'The sudden delay in the flight schedule was mainly due _____ severe weather conditions over the Atlantic.', options: ['A) with', 'B) for', 'C) to', 'D) at'], answer: 2 },
+          { num: 13, stem: 'Many small island nations still rely heavily _____ imported fuel to generate electricity for local homes and businesses.', options: ['A) in', 'B) on', 'C) at', 'D) to'], answer: 1 },
+          { num: 14, stem: 'Consumers are becoming much more aware _____ how single-use plastics pollute marine ecosystems.', options: ['A) about', 'B) with', 'C) of', 'D) on'], answer: 2 },
+          { num: 15, stem: 'Excessive screen time late at night can be harmful _____ sleep quality, so doctors recommend turning off devices that are not suitable _____ bedroom use.', options: ['A) for / to', 'B) to / for', 'C) at / with', 'D) of / on'], answer: 1 },
+          { num: 16, stem: 'Environmentalists are encouraging architects to use eco-friendly and long-lasting building materials in new housing projects.', options: ['A) sustain', 'B) sustainability', 'C) sustainable', 'D) sustainably'], answer: 2 },
+          { num: 17, stem: 'As artificial intelligence continues to advance, certain routine office tasks will unavoidably become automated.', options: ['A) inevitable', 'B) inevitably', 'C) inevitability', 'D) inevitableness'], answer: 1 },
+          { num: 18, stem: 'Affordable online streaming platforms have managed to completely shake up and change traditional television broadcasting.', options: ['A) disrupt', 'B) disruption', 'C) disruptive', 'D) disruptively'], answer: 0 },
+          { num: 19, stem: 'To remain strong against rival brands, local coffee shops often focus on personalized customer service.', options: ['A) compete', 'B) competition', 'C) competitive', 'D) competitively'], answer: 2 },
+          { num: 20, stem: 'Regular physical exercise helps to build up and improve both heart health and mental focus, leading to long-term achievement in daily life.', options: ['A) strong / succeed', 'B) strength / successful', 'C) strengthen / success', 'D) strongly / successfully'], answer: 2 }
+        ]
+      },
+      {
+        id: 'part10',
+        shortTitle: 'Sentence Rewriting 抽題',
+        badge: 'Test 2 Revision · Grammar Part B',
+        title: 'Sentence Rewriting (Questions 21–30) — 隨機抽句單題練習',
+        instruction: '每次隨機抽出 1 句進行改寫，作答後可即時檢查或再抽下一句。',
+        type: 'rewrite',
+        singleRandomMode: true,
+        wordBank: [],
+        items: [
+          {
+            num: 21,
+            prompt: 'Students must wear their school ID cards at all times. (must — passive)',
+            prefix: '→ School ID cards',
+            sample: 'must be worn at all times',
+            accept: ['must be worn at all times', 'must be worn by students at all times']
+          },
+          {
+            num: 22,
+            prompt: 'Someone should have fixed the broken projector before class. (should have — passive)',
+            prefix: '→ The broken projector',
+            sample: 'should have been fixed before class',
+            accept: ['should have been fixed before class']
+          },
+          {
+            num: 23,
+            prompt: 'You cannot eat or drink inside the computer lab. (be allowed to)',
+            prefix: '→ You',
+            sample: 'are not allowed to eat or drink inside the computer lab',
+            accept: [
+              'are not allowed to eat or drink inside the computer lab',
+              "aren't allowed to eat or drink inside the computer lab"
+            ]
+          },
+          {
+            num: 24,
+            prompt: 'All club presidents must report to the auditorium at 4:00 PM. (be to)',
+            prefix: '→ All club presidents',
+            sample: 'are to report to the auditorium at 4:00 PM',
+            accept: ['are to report to the auditorium at 4:00 pm']
+          },
+          {
+            num: 25,
+            prompt: 'You should leave now, or you will miss the last shuttle bus. (had better)',
+            prefix: '→ You',
+            sample: 'had better leave now, or you will miss the last shuttle bus',
+            accept: ['had better leave now, or you will miss the last shuttle bus', 'had better leave now or you will miss the last shuttle bus']
+          },
+          {
+            num: 26,
+            prompt: "It wasn't necessary for Mia to wake up early on Sunday, so she slept until noon. (didn't need to)",
+            prefix: '→ Mia',
+            sample: "didn't need to wake up early on Sunday, so she slept until noon",
+            accept: [
+              "didn't need to wake up early on sunday, so she slept until noon",
+              'did not need to wake up early on sunday, so she slept until noon'
+            ]
+          },
+          {
+            num: 27,
+            prompt: 'He is too nervous to tell the teacher about his mistake. (dare not — modal form)',
+            prefix: '→ He',
+            sample: 'dare not tell the teacher about his mistake',
+            accept: ['dare not tell the teacher about his mistake']
+          },
+          {
+            num: 28,
+            prompt: "Direct: Skipping breakfast lowers students' energy in class. (Hedging: may)",
+            prefix: '→',
+            sample: "Skipping breakfast may lower students' energy in class",
+            accept: ["skipping breakfast may lower students' energy in class"]
+          },
+          {
+            num: 29,
+            prompt: 'Casual: I think group projects are unfair when one person does all the work. (Hedging: It could be argued that...)',
+            prefix: '→',
+            sample: 'It could be argued that group projects are unfair when one person does all the work',
+            accept: ['it could be argued that group projects are unfair when one person does all the work']
+          },
+          {
+            num: 30,
+            prompt: 'Direct: Maybe the students misunderstood the essay prompt. (Hedging: might have)',
+            prefix: '→',
+            sample: 'The students might have misunderstood the essay prompt',
+            accept: ['the students might have misunderstood the essay prompt']
+          }
+        ]
+      },
+      {
+        id: 'part11',
+        shortTitle: '中譯英生字 (120詞)',
+        badge: 'Pathways 4 Unit 4 · 中譯英 Vocab',
+        title: 'Green Air Travel — 給中文寫英文生字練習',
+        instruction: '根據中文意思輸入對應的英文生字或片語（支援分段篩選：全部 / A–I / J–P / Q–X）。',
+        type: 'vocab_zh_en',
+        items: [
+          // A - D
+          { num: 1, group: 'A–I', zh: '航空', en: ['aviation'] },
+          { num: 2, group: 'A–I', zh: '徹底改造', en: ['reinvent'] },
+          { num: 3, group: 'A–I', zh: '在…旁邊', en: ['alongside'] },
+          { num: 4, group: 'A–I', zh: '妒忌；抱怨', en: ['begrudge'] },
+          { num: 5, group: 'A–I', zh: '將…認定為', en: ['peg something as', 'peg as'] },
+          { num: 6, group: 'A–I', zh: '貢獻', en: ['contribution to', 'contribution'] },
+          { num: 7, group: 'A–I', zh: '貨運', en: ['freight'] },
+          { num: 8, group: 'A–I', zh: '敦促（呼籲）', en: ['urging', 'urge'] },
+          { num: 9, group: 'A–I', zh: '運動', en: ['campaign'] },
+          { num: 10, group: 'A–I', zh: '開始流行', en: ['caught on', 'catch on'] },
+          { num: 11, group: 'A–I', zh: '是比…更危害', en: ['worse for'] },
+          { num: 12, group: 'A–I', zh: '緊急', en: ['emergency'] },
+          { num: 13, group: 'A–I', zh: '採納', en: ['adopted', 'adopt'] },
+          { num: 14, group: 'A–I', zh: '國內', en: ['domestic'] },
+          { num: 15, group: 'A–I', zh: '委員會', en: ['committee'] },
+          { num: 16, group: 'A–I', zh: '使震驚', en: ['jolted', 'jolt'] },
+          { num: 17, group: 'A–I', zh: '精英', en: ['elite'] },
+          { num: 18, group: 'A–I', zh: '提議', en: ['proposing', 'propose'] },
+          { num: 19, group: 'A–I', zh: '激勵', en: ['incentivize'] },
+          { num: 20, group: 'A–I', zh: '過度', en: ['excessive'] },
+          // E - I
+          { num: 21, group: 'A–I', zh: '主張', en: ['contend'] },
+          { num: 22, group: 'A–I', zh: '至關重要', en: ['essential'] },
+          { num: 23, group: 'A–I', zh: '排放', en: ['emissions', 'emission'] },
+          { num: 24, group: 'A–I', zh: '無碳化', en: ['decarbonizing', 'decarbonize'] },
+          { num: 25, group: 'A–I', zh: '阻止', en: ['preventing', 'prevent'] },
+          { num: 26, group: 'A–I', zh: '永續發展策（永續性）', en: ['sustainability'] },
+          { num: 27, group: 'A–I', zh: '基本的', en: ['foundational'] },
+          { num: 28, group: 'A–I', zh: '潛在', en: ['potential'] },
+          { num: 29, group: 'A–I', zh: '救助（途徑）', en: ['salvation'] },
+          { num: 30, group: 'A–I', zh: '礫石', en: ['gravel'] },
+          { num: 31, group: 'A–I', zh: '龐大的', en: ['hulk', 'hulking'] },
+          { num: 32, group: 'A–I', zh: '綜合大樓；建築群', en: ['complex'] },
+          { num: 33, group: 'A–I', zh: '瘦長', en: ['lanky'] },
+          { num: 34, group: 'A–I', zh: '永續', en: ['sustainable'] },
+          { num: 35, group: 'A–I', zh: '燃料', en: ['fuel'] },
+          { num: 36, group: 'A–I', zh: '標準的', en: ['standard'] },
+          { num: 37, group: 'A–I', zh: '混合使用', en: ['blended with'] },
+          { num: 38, group: 'A–I', zh: '被視為', en: ['cast as'] },
+          { num: 39, group: 'A–I', zh: '縮小', en: ['shrinking', 'shrink'] },
+          { num: 40, group: 'A–I', zh: '杯水車薪', en: ['a drop in the bucket'] },
+          { num: 41, group: 'A–I', zh: '依賴', en: ['rely on'] },
+          { num: 42, group: 'A–I', zh: '轉變；轉化', en: ['conversion'] },
+          // J - P
+          { num: 43, group: 'J–P', zh: '支持者（複數）', en: ['proponents', 'proponent'] },
+          { num: 44, group: 'J–P', zh: '急劇', en: ['precipitously'] },
+          { num: 45, group: 'J–P', zh: '競爭力（有競爭力的）', en: ['competitive'] },
+          { num: 46, group: 'J–P', zh: '有雞還是有蛋先', en: ['chicken-or-egg'] },
+          { num: 47, group: 'J–P', zh: '左右為難', en: ['dilemma'] },
+          { num: 48, group: 'J–P', zh: '昂貴', en: ['costly'] },
+          { num: 49, group: 'J–P', zh: '佔（某比例/數量）', en: ['account for'] },
+          { num: 50, group: 'J–P', zh: '大幅度', en: ['humongous'] },
+          { num: 51, group: 'J–P', zh: '提升', en: ['ramp-up'] },
+          { num: 52, group: 'J–P', zh: '下一代', en: ['next-generation'] },
+          { num: 53, group: 'J–P', zh: '目擊事件', en: ['sightings', 'sighting'] },
+          { num: 54, group: 'J–P', zh: '引人入勝', en: ['intriguing'] },
+          { num: 55, group: 'J–P', zh: '適合於', en: ['lend to', 'lend itself to'] },
+          { num: 56, group: 'J–P', zh: '顛覆', en: ['disruption'] },
+          { num: 57, group: 'J–P', zh: '推翻', en: ['upend'] },
+          { num: 58, group: 'J–P', zh: '常規', en: ['conventional'] },
+          { num: 59, group: 'J–P', zh: '經受', en: ['weather'] },
+          { num: 60, group: 'J–P', zh: '嚴苛的（考驗）', en: ['gauntlet'] },
+          { num: 61, group: 'J–P', zh: '涉及', en: ['involved in'] },
+          { num: 62, group: 'J–P', zh: '認證', en: ['certification'] },
+          { num: 63, group: 'J–P', zh: '商業', en: ['commercial'] },
+          { num: 64, group: 'J–P', zh: '所謂的', en: ['so-called'] },
+          { num: 65, group: 'J–P', zh: '混合的', en: ['blended'] },
+          { num: 66, group: 'J–P', zh: '採用', en: ['employed by'] },
+          { num: 67, group: 'J–P', zh: '產生；得出', en: ['yield'] },
+          { num: 68, group: 'J–P', zh: '相比', en: ['compared with'] },
+          { num: 69, group: 'J–P', zh: '流線型', en: ['streamlined'] },
+          { num: 70, group: 'J–P', zh: '整個的；全部的', en: ['entire'] },
+          { num: 71, group: 'J–P', zh: '運作', en: ['functions', 'function'] },
+          { num: 72, group: 'J–P', zh: '阻力', en: ['drag'] },
+          { num: 73, group: 'J–P', zh: '原理', en: ['principles', 'principle'] },
+          { num: 74, group: 'J–P', zh: '迴力鏢', en: ['boomerang'] },
+          { num: 75, group: 'J–P', zh: '巨大的轟動', en: ['major stir'] },
+          { num: 76, group: 'J–P', zh: '令人驚嘆', en: ['stunning'] },
+          { num: 77, group: 'J–P', zh: '變體；變種', en: ['variant'] },
+          { num: 78, group: 'J–P', zh: '靠…運作', en: ['operate on'] },
+          { num: 79, group: 'J–P', zh: '副產品', en: ['by-product'] },
+          { num: 80, group: 'J–P', zh: '關鍵在於', en: ['just as it matters'] },
+          { num: 81, group: 'J–P', zh: '方案', en: ['approach'] },
+          { num: 82, group: 'J–P', zh: '引出疑問', en: ['begs the question', 'beg the question'] },
+          // Q - X
+          { num: 83, group: 'Q–X', zh: '氫氣', en: ['hydrogen'] },
+          { num: 84, group: 'Q–X', zh: '化石燃料', en: ['fossil fuels', 'fossil fuel'] },
+          { num: 85, group: 'Q–X', zh: '分解', en: ['separate'] },
+          { num: 86, group: 'Q–X', zh: '終極目標', en: ['holy grail'] },
+          { num: 87, group: 'Q–X', zh: '支持者（Advocates）', en: ['advocates', 'advocate'] },
+          { num: 88, group: 'Q–X', zh: '擴大規模', en: ['scaling up', 'scale up'] },
+          { num: 89, group: 'Q–X', zh: '短小粗壯', en: ['stubby'] },
+          { num: 90, group: 'Q–X', zh: '空中的', en: ['aerial'] },
+          { num: 91, group: 'Q–X', zh: '快速旋轉', en: ['whirls around', 'whirl around'] },
+          { num: 92, group: 'Q–X', zh: '機師', en: ['pilot'] },
+          { num: 93, group: 'Q–X', zh: '稀奇事物', en: ['oddity'] },
+          { num: 94, group: 'Q–X', zh: '普通的', en: ['commonplace'] },
+          { num: 95, group: 'Q–X', zh: '積極倡導者', en: ['evangelist'] },
+          { num: 96, group: 'Q–X', zh: '所說那樣', en: ['puts it', 'put it'] },
+          { num: 97, group: 'Q–X', zh: '抱負的', en: ['aspiring'] },
+          { num: 98, group: 'Q–X', zh: '新成員', en: ['entrants', 'entrant'] },
+          { num: 99, group: 'Q–X', zh: '雄厚的實力', en: ['major chops'] },
+          { num: 100, group: 'Q–X', zh: '創辦', en: ['start-up', 'startup'] },
+          { num: 101, group: 'Q–X', zh: '願景', en: ['vision'] },
+          { num: 102, group: 'Q–X', zh: '負擔得起', en: ['affordable'] },
+          { num: 103, group: 'Q–X', zh: '此外', en: ['to boot'] },
+          { num: 104, group: 'Q–X', zh: '飛機庫', en: ['hangar'] },
+          { num: 105, group: 'Q–X', zh: '極為嚴格', en: ['incredibly stringent'] },
+          { num: 106, group: 'Q–X', zh: '點頭同意', en: ['says so', 'say so'] },
+          { num: 107, group: 'Q–X', zh: '蓬勃發展', en: ['take off'] },
+          { num: 108, group: 'Q–X', zh: '尚未確定的', en: ['up in the air'] },
+          { num: 109, group: 'Q–X', zh: '往返穿梭', en: ['shuttle'] },
+          { num: 110, group: 'Q–X', zh: '停機坪', en: ['landing pad'] },
+          { num: 111, group: 'Q–X', zh: '郊區', en: ['suburb'] },
+          { num: 112, group: 'Q–X', zh: '強烈反對', en: ['backlash'] },
+          { num: 113, group: 'Q–X', zh: '嚴重地', en: ['severely'] },
+          { num: 114, group: 'Q–X', zh: '領域', en: ['front'] },
+          { num: 115, group: 'Q–X', zh: '改裝', en: ['retrofitting', 'retrofit'] },
+          { num: 116, group: 'Q–X', zh: '將…替換掉', en: ['swapping out', 'swap out'] },
+          { num: 117, group: 'Q–X', zh: '初期測試', en: ['initial test'] },
+          { num: 118, group: 'Q–X', zh: '省', en: ['province'] },
+          { num: 119, group: 'Q–X', zh: '狂熱的', en: ['wild-eyed'] },
+          { num: 120, group: 'Q–X', zh: '嬉皮（泛指反傳統的人）', en: ['hippie'] }
+        ]
+      },
+      {
+        id: 'part12',
+        shortTitle: 'Grammar 講義 (Ex. 1–4)',
+        badge: 'Grammar Practice · Ex. 1–4',
+        title: 'Company Memo, Past Modals, Museum Story & Must not / Need not',
+        instruction: '完成講義第 1 頁的四個文法練習（Ex. 1–4），填入適當的情態動詞與動詞形式。',
+        type: 'fill',
+        wordBank: [
+          "couldn't", 'had to', 'was able to', "shouldn't have", 'should have been',
+          'needed to', "didn't have to", "didn't need to"
+        ],
+        items: [
+          {
+            num: 1,
+            tag: 'Ex. 1 A company memo',
+            inlineParagraph: true,
+            segments: [
+              'This is a friendly reminder regarding certain office rules. The dress code for most days is "business casual"; jeans ',
+              ' (wear) only on "casual Fridays". And please ',
+              ' (help) keep the office kitchen clean and tidy. Cups ',
+              ' (wash) and ',
+              ' (put) away. Food ',
+              ' (not leave) on the counter; it ',
+              ' (keep) in the fridge, but please be mindful of expiration dates. Finally, I\'d like to remind you that all food items that are not meant to be shared ',
+              ' (label) with your name and ',
+              ' (keep) in the kitchen. Food ',
+              ' (not store) in desk drawers.'
+            ],
+            answers: [
+              ['can be worn', 'may be worn'],
+              ['help'],
+              ['must be washed', 'should be washed'],
+              ['put'],
+              ["mustn't be left", 'must not be left', "shouldn't be left"],
+              ['can be kept', 'should be kept', 'must be kept'],
+              ['should be labelled', 'should be labeled', 'must be labelled', 'must be labeled'],
+              ['kept'],
+              ["mustn't be stored", 'must not be stored']
+            ]
+          },
+          {
+            num: 2,
+            tag: 'Ex. 2 Past Modals · 1',
+            segments: ['He ', ' (must / be) too ill to take part in the race that happened last week.'],
+            answers: [['must have been']]
+          },
+          {
+            num: 3,
+            tag: 'Ex. 2 Past Modals · 2',
+            segments: ['They ', ' (should / inform) the police about the robbery. If not, how can they follow up on the case?'],
+            answers: [['should have informed']]
+          },
+          {
+            num: 4,
+            tag: 'Ex. 2 Past Modals · 3',
+            segments: ['I ', ' (can / play) the piano when I was younger.'],
+            answers: [['could play']]
+          },
+          {
+            num: 5,
+            tag: 'Ex. 2 Past Modals · 4',
+            segments: ['He ', ' (ought to / warn) the soldiers about the coming danger back then.'],
+            answers: [['ought to have warned']]
+          },
+          {
+            num: 6,
+            tag: 'Ex. 2 Past Modals · 5',
+            segments: ['Jane ', ' (could / leave) the room when we arrived.'],
+            answers: [['could have left']]
+          },
+          {
+            num: 7,
+            tag: 'Ex. 2 Past Modals · 6',
+            segments: ['Most Taiwanese adult men ', ' (must / join) the compulsory military service in the past.'],
+            answers: [['had to join']]
+          },
+          {
+            num: 8,
+            tag: 'Ex. 3 Locked in the Museum!',
+            inlineParagraph: true,
+            segments: [
+              'Student Helen Jones spent the night in Lincoln History Museum. She (1) ',
+              ' (not possible) get out after the museum closed, and (2) ',
+              ' (forced / necessary) stay there until the morning. Helen (3) ',
+              ' (necessary for her goal) get some information for a history project, so she went to the museum on Saturday afternoon. Her friends (4) ',
+              ' (not necessary) go—they (5) ',
+              ' (not necessary) do a project, so she was alone. Helen (6) ',
+              ' (not allowed) take photos (you are not allowed to use a camera in the museum), but she (7) ',
+              ' (managed to succeed) get a lot of information. She was so interested in the museum that she didn\'t notice the time. There (8) ',
+              ' (expected to happen, but didn\'t) two museum workers on Saturday, Ted and Bill, but Ted was ill and Bill (9) ',
+              ' (forced / necessary) close the museum himself. Bill closed the museum while Helen was still inside. Helen (10) ',
+              ' (not possible) call anyone because she didn\'t have her mobile phone with her. The next morning, Bill opened the museum and found Helen. Helen was very tired after such a long night, but she (11) ',
+              ' (managed to do something with difficulty) get up and answer our phone call this morning. "I don\'t feel well," she said, "I was hungry, so I ate some sweets I found in the museum. I (12) ',
+              ' (regret / bad idea) eaten those sweets. They were 500 years old!"'
+            ],
+            answers: [
+              ["couldn't", 'could not'],
+              ['had to'],
+              ['needed to'],
+              ["didn't have to", 'did not have to', "didn't need to"],
+              ["didn't need to", 'did not need to', "didn't have to"],
+              ["couldn't", 'could not'],
+              ['was able to'],
+              ['should have been'],
+              ['had to'],
+              ["couldn't", 'could not'],
+              ['was able to'],
+              ["shouldn't have", 'should not have']
+            ]
+          },
+          {
+            num: 9,
+            tag: 'Ex. 4 Must not vs. Need not · 1',
+            segments: ['Soldiers are forbidden to leave the camp unless they get special permission. → Soldiers ', ' (leave) the camp unless they get special permission.'],
+            answers: [["mustn't leave", 'must not leave']]
+          },
+          {
+            num: 10,
+            tag: 'Ex. 4 Must not vs. Need not · 2',
+            segments: ['Unauthorised personnel are not allowed to go beyond this point. → Unauthorised personnel ', ' (go) beyond this point.'],
+            answers: [["mustn't go", 'must not go']]
+          },
+          {
+            num: 11,
+            tag: 'Ex. 4 Must not vs. Need not · 3',
+            segments: ["It isn't necessary for Jim to get up early tomorrow as it is a holiday. → Jim ", ' (get up) early tomorrow as it is a holiday.'],
+            answers: [["needn't get up", 'need not get up', "doesn't need to get up", "doesn't have to get up"]]
+          },
+          {
+            num: 12,
+            tag: 'Ex. 4 Must not vs. Need not · 4',
+            segments: ["It isn't necessary for Julie to work today; she can have the day off. → Julie ", ' (work) today; she can have the day off.'],
+            answers: [["needn't work", 'need not work', "doesn't need to work", "doesn't have to work"]]
+          }
+        ]
+      },
+      {
+        id: 'part13',
+        shortTitle: '同義表達與建議 (Ex. 5–6)',
+        badge: 'Grammar Practice · Ex. 5–6 & Hedging',
+        title: 'Synonymous Modal Expressions (Ex. 6), Giving Advice (Ex. 5) & Hedging',
+        instruction: '完成 Ex. 6 同義情態表達填空，並練習 Ex. 5 給予建議與句型緩衝改寫。',
+        type: 'rewrite',
+        wordBank: ['be to', 'be supposed to', 'be allowed to', 'had better', 'should (not)', 'could / may / might'],
+        items: [
+          {
+            num: 1,
+            prompt: "Ex. 6 (1) That's an excuse for your late submission! You know you _____ (finish) this report by yesterday.",
+            prefix: '→',
+            sample: 'were supposed to finish',
+            accept: ['were supposed to finish', 'were to finish', 'were supposed to have finished']
+          },
+          {
+            num: 2,
+            prompt: 'Ex. 6 (2) Passengers _____ (not / walk) across the lines. They should use the footbridge.',
+            prefix: '→',
+            sample: 'are not allowed to walk',
+            accept: ['are not allowed to walk', "aren't allowed to walk"]
+          },
+          {
+            num: 3,
+            prompt: 'Ex. 6 (3) You _____ (know) her better before you told her all your secrets.',
+            prefix: '→',
+            sample: 'had better have known',
+            accept: ['had better have known', 'had better know', 'were supposed to know']
+          },
+          {
+            num: 4,
+            prompt: 'Ex. 6 (4) You _____ (destroy) the letter as soon as you receive it so that no one else will know the secret.',
+            prefix: '→',
+            sample: 'are to destroy',
+            accept: ['are to destroy', 'had better destroy']
+          },
+          {
+            num: 5,
+            prompt: 'Ex. 5 Advice: I gained a lot of weight in last three months. I want to lose at least 10kg. (should / had better)',
+            prefix: '→',
+            sample: 'You should exercise regularly and had better cut down on sugary drinks.',
+            keywords: ['should', 'had better', 'supposed to']
+          },
+          {
+            num: 6,
+            prompt: "Ex. 5 Advice: I don't know what to study for university. (should / had better)",
+            prefix: '→',
+            sample: 'You should talk to a career counselor about your interests.',
+            keywords: ['should', 'had better', 'supposed to']
+          },
+          {
+            num: 7,
+            prompt: "Ex. 5 Advice: I won 100,000 dollars and I don't know how to spend it. (should / had better)",
+            prefix: '→',
+            sample: 'You had better save most of it instead of spending it all at once.',
+            keywords: ['should', 'had better', 'supposed to']
+          },
+          {
+            num: 8,
+            prompt: 'Ex. 5 Advice: I got too many tests to study for these two weeks. (should / had better)',
+            prefix: '→',
+            sample: 'You should make a study timetable and start revising early.',
+            keywords: ['should', 'had better', 'supposed to']
+          },
+          {
+            num: 9,
+            prompt: "Ex. 5 Advice: My best friend doesn't want to go to school. He says that his teacher and all other students hate him.",
+            prefix: '→',
+            sample: 'He should speak to the school counselor or his parents right away.',
+            keywords: ['should', 'had better', 'supposed to']
+          },
+          {
+            num: 10,
+            prompt: "Hedging: Living in another country is difficult. (Rewrite with could / may / might / tend to)",
+            prefix: '→',
+            sample: 'Living in another country can be difficult for many people.',
+            keywords: ['can', 'could', 'may', 'might', 'tend to', 'argued', 'assumed', 'probability', 'stated', 'hold the view']
+          },
+          {
+            num: 11,
+            prompt: 'Hedging: The use of social networking harms teenagers.',
+            prefix: '→',
+            sample: 'It could be argued that excessive use of social networking may harm teenagers.',
+            keywords: ['can', 'could', 'may', 'might', 'tend to', 'argued', 'assumed', 'probability', 'stated', 'hold the view']
+          },
+          {
+            num: 12,
+            prompt: 'Hedging: Youngsters are influenced more by their peers than their parents.',
+            prefix: '→',
+            sample: 'It is often stated that youngsters tend to be influenced more by their peers than their parents.',
+            keywords: ['can', 'could', 'may', 'might', 'tend to', 'argued', 'assumed', 'probability', 'stated', 'hold the view']
+          }
+        ]
+      },
+      {
+        id: 'part14',
+        shortTitle: '學習筆記',
+        badge: '學習筆記 · Grammar / Vocab / 介系詞 / 詞族 / 課文翻譯 / 課文總結',
+        title: '學習筆記（Grammar、Vocab、介系詞搭配、詞族、課文翻譯與總結）',
+        instruction: '切換上方分類頁籤溫習 Grammar 6.1–6.5、120 個生字、30 個介系詞搭配、30 組學術詞族、3 篇課文逐段中英對照翻譯與課文總結。',
+        type: 'study',
+        grammarSections: [
+          {
+            code: '6.1',
+            heading: 'Modals 基本句型：modal + (not +) verb',
+            rows: [
+              { term: 'can', desc: '一般可能性／能力', example: 'In some cases, physical therapy can be more effective than surgery in reducing pain.' },
+              { term: 'may', desc: '未來或現在的可能性', example: 'Future research may not find a better solution than the current one.' },
+              { term: 'might', desc: '較低或委婉的可能性', example: 'A snake bite is an example of a medical problem that might require hospital treatment.' },
+              { term: 'could', desc: '未來可能性；過去能力（could not 表過去無法做到）', example: 'In the future, humans could live on Mars. / The surgeon could not repair the torn heart valve, but he was able to replace it.' },
+              { term: 'will', desc: '強烈預測或論文計畫陳述', example: 'This paper will present two new theories about President Kennedy’s assassination.' },
+              { term: 'would', desc: '假設情況下的結果', example: 'A permanent solution to global warming would certainly cost billions of dollars.' },
+              { term: 'should', desc: '建議、勸告（語氣弱於 must）', example: 'The new manager should not introduce major changes right away.' }
+            ],
+            notes: [
+              '1. 情態動詞後必須接原形動詞（bare infinitive），不可加 to。',
+              '2. 被動語態：modal + be + p.p.（例：A better solution may not be found. / Hospital treatment might be required.）',
+              '3. 切勿混淆 maybe（副詞，「也許」）與 may be（情態動詞 + be 動詞，「可能是」）。'
+            ]
+          },
+          {
+            code: '6.2',
+            heading: 'Phrasal Modals 片語情態動詞（多以 be / have 開頭 + to + verb）',
+            rows: [
+              { term: '(do not) have to + verb', desc: '必須／不需要', example: 'By law, a person applying for a credit card does not have to state his or her race, religion, or ethnicity.' },
+              { term: 'be (not) able to + verb', desc: '能夠／無法做到', example: 'Doctors were able to save the life of the accident victim.' },
+              { term: 'be (not) supposed to + verb', desc: '應該／不應該（規定或預期）', example: 'Given the length of the Web site’s privacy statements, it seems the user is not supposed to read the content before agreeing.' }
+            ],
+            notes: [
+              '被動語態：phrasal modal + to be + p.p.（例：Your age does not have to be stated on the form. / The statement is supposed to be read by users before they sign it.）'
+            ]
+          },
+          {
+            code: '6.3',
+            heading: 'Past Modals 過去情態動詞：modal + (not +) have + p.p.',
+            rows: [
+              { term: 'might have + p.p.', desc: '推測過去可能發生過', example: 'The amount of water in the container might have affected the result of the experiment.' },
+              { term: 'should have + p.p.', desc: '過去本應做而未做（責備／遺憾）', example: 'More people should have voted in the last election.' },
+              { term: 'may not have + p.p.', desc: '推測過去可能沒有', example: 'The students may not have been completely honest in their responses to the questionnaire.' },
+              { term: 'could have + p.p.', desc: '過去原本有可能發生／做到', example: 'Better hygiene could have prevented millions of deaths in the region.' }
+            ],
+            notes: [
+              '1. 無論主詞單複數，一律用 modal + have + p.p.（絕不可寫 has）。',
+              '2. 被動語態：modal + have been + p.p.（例：Many deaths could have been prevented by better hygiene.）'
+            ]
+          },
+          {
+            code: '6.4',
+            heading: 'Common Uses 常見用法辨析',
+            rows: [
+              { term: 'will (+ probably / possibly)', desc: '引言說明論文結構、結論作預測；加副詞可弱化語氣', example: 'This paper will examine the effects of pollution. / Employees will probably find their skills becoming obsolete.' },
+              { term: 'could / could not', desc: '現在或未來可能性，或過去的能力／無法做到', example: 'The island could disappear beneath the ocean within the next 50 years.' },
+              { term: 'must / have to', desc: '必要性或強烈建議；did not have to 表過去不必；must not have + p.p. 表對過去的否定推測', example: 'Until 2006, airline passengers did not have to remove their shoes. / The train conductor must not have seen the signal.' },
+              { term: 'should', desc: '值得建議的情況（語氣弱於 must）', example: 'Your teaching portfolio should include course outlines and examples of successful lessons.' },
+              { term: 'was / were not able to', desc: '表達過去未能成功做到某事', example: 'Firefighters were not able to stop the 2015 Valley Fire from spreading.' },
+              { term: 'was / were not supposed to', desc: '表達過去發生了預期之外的事', example: 'Kennedy was not supposed to defeat Nixon in the 1960 presidential election—yet he did.' }
+            ],
+            notes: []
+          },
+          {
+            code: '6.5',
+            heading: 'Using Modals for Hedging 學術寫作緩衝語氣',
+            rows: [
+              { term: '1. can / could / may / might', desc: '降低斷言的確定程度', example: 'Experts fear that lions in Africa could become extinct.' },
+              { term: '2. could / may / might + have + p.p.', desc: '讓關於過去的陳述更保留', example: 'Psychologists speculate that many great artists, such as Vincent Van Gogh, might have had an illness.' },
+              { term: '3. would + 學術動詞 / it would seem', desc: '搭配 advocate, argue, assert, assume, claim, propose, suggest 或 it would seem / appear', example: 'Recent data would suggest that Antarctic ice is melting faster than was previously expected.' },
+              { term: '4. should', desc: '緩和結論或預測', example: 'The patient’s condition should improve following a 10-day course of antibiotics.' },
+              { term: '5. 緩衝副詞', desc: 'apparently, arguably, evidently, frequently, generally, likely, normally, partially, probably, possibly, roughly, surely, typically, usually', example: 'The company’s reasons for relocating the plant will likely be of interest to the local residents.' }
+            ],
+            notes: [
+              '學術寫作避免頻繁使用口語的 I think 或 maybe，改用 I would suggest... 或 It may be...。'
+            ]
+          }
+        ],
+        activity1: [
+          { num: 1, before: 'King Arthur is a fictional character, but he', options: ['may be', 'maybe'], answer: 0, after: 'based on a real king who lived in England during the fifth or sixth century.' },
+          { num: 2, before: 'People with celiac disease', options: ['is not able to', 'are not able to'], answer: 1, after: 'eat wheat in any form.' },
+          { num: 3, before: 'In the Roman Republic (509–27 BCE), women', options: ['could not have', 'could not'], answer: 1, after: 'vote or hold public office.' },
+          { num: 4, before: 'A study commissioned by Samsung predicts that within 100 years, people', options: ['could', 'will be'], answer: 1, after: 'able to travel through “skyways” in their own personal drones.' },
+          { num: 5, before: 'Detectives', options: ['are supposed to', 'are supposed to be'], answer: 0, after: 'inform criminal suspects of their right to remain silent and their right to a lawyer before asking them any questions.' },
+          { num: 6, before: 'Criminal suspects', options: ['are supposed to', 'are supposed to be'], answer: 1, after: 'informed of their right to remain silent and their right to a lawyer before they are asked any questions.' },
+          { num: 7, before: 'Patrons of the New York Public Library', options: ['can be', 'can'], answer: 1, after: 'download more than 180,000 high-resolution images, including classic posters, for free.' },
+          { num: 8, before: 'Evidence suggests that a collision between the earth and a comet or meteor', options: ['may have been', 'may have'], answer: 1, after: 'caused the extinction of the dinosaurs 65 million years ago.' },
+          { num: 9, before: 'Ancient Egypt’s King Tut', options: ['may', 'may have'], answer: 1, after: 'walked with a cane.' },
+          { num: 10, before: 'Experiments by researchers in the Netherlands using simulated Martian and moon soil', options: ['could', 'could have'], answer: 0, after: 'lead to humans being able to grow crops in space someday.' }
+        ],
+        prepositions: [
+          'depend on', 'participate in', 'deal with', 'adapt to', 'rely on',
+          'contribute to', 'lead to', 'result in / from', 'focus on', 'account for',
+          'familiar with', 'associated with', 'responsible for', 'successful in', 'interested in',
+          'surprised at / by', 'aware of', 'harmful to', 'vulnerable to', 'suitable for',
+          'due to', 'because of', 'have an impact on', 'increase in / increase of / reduction in / reduction of', 'compared with / to',
+          'based on', 'instead of', 'increase / fall by', 'difference(s) between ... and ...', 'in contrast to / with'
+        ],
+        wordFamilies: [
+          { num: 1, core: 'respond', noun: 'response, respondent', verb: 'respond', adj: 'responsive', adv: 'responsively' },
+          { num: 2, core: 'analyse', noun: 'analysis, analyst', verb: 'analyse', adj: 'analytical', adv: 'analytically' },
+          { num: 3, core: 'select', noun: 'selection', verb: 'select', adj: 'selective', adv: 'selectively' },
+          { num: 4, core: 'perceive', noun: 'perception', verb: 'perceive', adj: 'perceptive, perceivable', adv: 'perceptively' },
+          { num: 5, core: 'economy', noun: 'economy, economist', verb: 'economise', adj: 'economical, economic', adv: 'economically' },
+          { num: 6, core: 'compete', noun: 'competition, competitor', verb: 'compete', adj: 'competitive, uncompetitive', adv: 'competitively' },
+          { num: 7, core: 'succeed', noun: 'success', verb: 'succeed', adj: 'successful, unsuccessful', adv: 'successfully' },
+          { num: 8, core: 'strong', noun: 'strength', verb: 'strengthen', adj: 'strong', adv: 'strongly' },
+          { num: 9, core: 'imply', noun: 'implication', verb: 'imply', adj: 'implicit, implied', adv: 'implicitly' },
+          { num: 10, core: 'exceed', noun: 'excess', verb: 'exceed', adj: 'excessive', adv: 'excessively' },
+          { num: 11, core: 'patient', noun: 'patience, patient', verb: '—', adj: 'patient, impatient', adv: 'patiently, impatiently' },
+          { num: 12, core: 'vulnerable', noun: 'vulnerability', verb: '—', adj: 'vulnerable, invulnerable', adv: 'vulnerably' },
+          { num: 13, core: 'aware', noun: 'awareness', verb: '—', adj: 'aware, unaware', adv: '—' },
+          { num: 14, core: 'practice', noun: 'practice', verb: 'practise (UK) / practice (US)', adj: 'practical', adv: 'practically' },
+          { num: 15, core: 'effect', noun: 'effect, effectiveness', verb: 'effect', adj: 'effective, ineffective', adv: 'effectively, ineffectively' },
+          { num: 16, core: 'significant', noun: 'significance', verb: 'signify', adj: 'significant, insignificant', adv: 'significantly' },
+          { num: 17, core: 'responsible', noun: 'responsibility', verb: '—', adj: 'responsible, irresponsible', adv: 'responsibly' },
+          { num: 18, core: 'constrain', noun: 'constraint', verb: 'constrain', adj: 'constrained', adv: '—' },
+          { num: 19, core: 'rely', noun: 'reliance, reliability', verb: 'rely', adj: 'reliant, reliable', adv: 'reliably' },
+          { num: 20, core: 'cognition', noun: 'cognition', verb: '—', adj: 'cognitive', adv: 'cognitively' },
+          { num: 21, core: 'explore', noun: 'exploration, explorer', verb: 'explore', adj: 'exploratory', adv: '—' },
+          { num: 22, core: 'exploit', noun: 'exploitation', verb: 'exploit', adj: 'exploitative', adv: '—' },
+          { num: 23, core: 'emit', noun: 'emission', verb: 'emit', adj: 'emissive', adv: '—' },
+          { num: 24, core: 'contribute', noun: 'contribution, contributor', verb: 'contribute', adj: 'contributory', adv: '—' },
+          { num: 25, core: 'efficient', noun: 'efficiency', verb: '—', adj: 'efficient, inefficient', adv: 'efficiently' },
+          { num: 26, core: 'disrupt', noun: 'disruption', verb: 'disrupt', adj: 'disruptive', adv: 'disruptively' },
+          { num: 27, core: 'sustain', noun: 'sustainability', verb: 'sustain', adj: 'sustainable, unsustainable', adv: 'sustainably' },
+          { num: 28, core: 'eradicate', noun: 'eradication', verb: 'eradicate', adj: 'eradicable, eradicated', adv: '—' },
+          { num: 29, core: 'inevitable', noun: 'inevitability', verb: '—', adj: 'inevitable', adv: 'inevitably' },
+          { num: 30, core: 'predict', noun: 'prediction, predictability', verb: 'predict', adj: 'predictable, unpredictable', adv: 'predictably, unpredictably' }
+        ],
+        translations: [
+          {
+            id: 'aviation',
+            label: 'Green Air Travel (A–X)',
+            title: 'Can the aviation industry reinvent itself to make flying less harmful to the environment?',
+            titleZh: '航空業能否徹底改造自身，讓飛行對環境的危害降低？',
+            paragraphs: [
+              { label: 'A', en: 'As someone who loves to fly and never tires of looking at landmarks below, clouds alongside, or stars above, I can’t begrudge anyone the joy of flight. At the same time, any journey in the skies warms the planet. Some experts peg air travel as the source of up to 5 percent of the human contribution to global warming today.', zh: '身為一個熱愛飛行、百看不厭下方地標、身旁雲朵與頭頂繁星的人，我無法妒忌任何人享受飛行的樂趣。但與此同時，每一趟高空旅程都會使地球暖化。部分專家將航空旅行認定為現今人類造成全球暖化高達 5% 的來源。' },
+              { label: 'B', en: 'That figure will likely climb as passenger and freight air traffic grows, and as other activities like land transportation and construction become more energy efficient. All this has led to a movement urging people not to fly or at least to fly a lot less, a campaign with a name that has caught on in Europe and is becoming familiar elsewhere: flygskam, a Swedish term best translated as “flight shame.”', zh: '隨著客運與貨運航空流量成長，加上陸上運輸和建築業等活動變得更具能源效率，這個比例很可能會上升。這一切催生了一場呼籲人們不要搭飛機（或至少大幅減少飛行）的運動，它在歐洲開始流行並逐漸為各地所熟知：瑞典語 flygskam，最貼切的翻譯是「飛行恥辱」。' },
+              { label: 'C', en: '“Hour for hour, there is just about nothing you as an individual can do that’s worse for the health of the planet than to sit on an airplane,” says Peter Kalmus, an astrophysicist turned NASA climate scientist who hasn’t flown since 2012. “The hard fact that most people haven’t accepted yet is that we don’t need to fly, and if you truly accept that we are in a climate emergency, you shouldn’t fly.”', zh: '自 2012 年以來就沒再搭過飛機、由天體物理學家轉任 NASA 氣候科學家的彼得·卡爾穆斯說：「按每小時計算，身為個人，幾乎沒有任何事情比坐在飛機上更危害地球健康。大多數人尚未接受的殘酷事實是，我們其實不需要搭飛機；如果你真正認清我們正處於氣候緊急狀態，就不該飛行。」' },
+              { label: 'D', en: 'In July, France adopted a ban on all domestic air trips that can be made by train in less than two and a half hours. In the United Kingdom, the official Committee on Climate Change jolted the elite world of the most active fliers by proposing “a ban on air miles and frequent flyer loyalty schemes that incentivize excessive flying.”', zh: '七月時，法國採納了一項禁令，禁止所有能以不到兩小時半火車車程取代的國內航班。在英國，官方的氣候變遷委員會則提議「禁止鼓勵過度飛行的航空里程數與常客忠誠度獎勵計畫」，震驚了最頻繁搭機的精英族群。' },
+              { label: 'E', en: 'However, aviation leaders contend that shaming flight is not the answer—greening it is.', zh: '然而，航空業領袖主張，羞辱飛行並非解決之道——讓航空環保化才是。' },
+              { label: 'F', en: '“Aviation is an essential part of the global economy, so our challenge is reducing emissions and decarbonizing aviation, not preventing people who want to travel from traveling,” says Sean Newsum, the director of aviation sustainability strategy for Boeing. “That’s really our foundational belief as an industry at this point.”', zh: '波音公司航空永續發展策略總監尚恩·紐瑟姆表示：「航空業是全球經濟至關重要的一環，因此我們的挑戰在於減少排放與實現航空無碳化，而不是阻止想旅行的人出行。這正是整個產業現階段的核心信念。」' },
+              { label: 'G', en: 'Among the potential paths to green salvation for air travel, the quickest might be down a gravel road deep in the woods of central Georgia, leading to a hulking complex called the Freedom Pines Biorefinery. There I meet Curt Studebaker, a lanky, friendly young chemical engineer who is in the business of turning waste—all kinds of waste—into sustainable aviation fuel (SAF).', zh: '在航空旅行邁向綠色救贖的眾多潛在途徑中，最快的一條或許藏在喬治亞州中部森林深處的碎石路盡頭，通往名為「自由松生物精煉廠」的龐大建築群。我在那裡遇見瘦長友善的年輕化學工程師柯特·史都德貝克，他的工作是把各式各樣的廢棄物轉化為永續航空燃料（SAF）。' },
+              { label: 'H', en: '“The amazing thing is, once you get it right, it’s really a better fuel even than Jet A,” the standard kerosene fuel in U.S. aviation, Studebaker tells me. “It’s actually cleaner.”', zh: '史都德貝克告訴我：「令人驚奇的是，一旦掌握好技術，它其實是比美國航空標準煤油燃料 Jet A 更好的燃料，而且更乾淨。」' },
+              { label: 'I', en: 'For now, SAFs are still blended with standard fuel. But they are cast as the giant first step toward shrinking aviation’s carbon footprint. The challenges? First, it’s very expensive. This alternative fuel costs two to six times more than kerosene, and although more flights are using SAFs, it all adds up to little more than a drop in the bucket—well under 0.1 percent of the 95 billion gallons of fuel the industry used in 2019. Second, the industry can’t rely on the easiest, cheapest sources for conversion: crops. If fuel producers were to gobble up land and water more urgently needed for food, air travel would simply trade one environmental black eye for another.', zh: '目前 SAF 仍須與標準燃料混合使用，但已被視為縮小航空碳足跡的巨大第一步。挑戰何在？首先，它非常昂貴，成本是煤油的兩到六倍；儘管越來越多航班採用 SAF，總用量加起來仍只是杯水車薪，遠低於 2019 年航空業消耗 950 億加侖燃料的 0.1%。其次，產業不能依賴最容易、最便宜的轉化原料——農作物。若燃料生產商大量佔用糧食更迫切需要的土地與水資源，航空業只不過是用一個環境污點換取另一個而已。' },
+              { label: 'J', en: 'Proponents contend that if SAF production were built to the scale needed to serve the bulk of aviation needs, the price would drop precipitously, becoming competitive with kerosene. But getting to scale is a classic chicken-or-egg dilemma. Unless there’s demand, supply won’t grow; but because the current supply is so small and costly, it’s hard to stimulate demand. That’s where the problem becomes political: the solution could be a carbon tax on kerosene or a requirement that SAFs account for a percentage of all aviation fuel.', zh: '支持者主張，如果 SAF 產量能擴大到足以供應航空業絕大部分需求的規模，價格就會急劇下降，變得能與煤油競爭。但擴大規模是個典型的「先有雞還是先有蛋」左右為難的困境：沒有需求，供應就不會成長；但因目前供應量小又昂貴，很難刺激需求。問題於是進入政治層面：解方可能是對煤油課徵碳稅，或規定 SAF 須佔所有航空燃料的一定比例。' },
+              { label: 'K', en: '“Basically, there has to be a humongous ramp-up to SAFs,” says Paul Stein, chief technology officer of Rolls-Royce, the British manufacturer whose next-generation UltraFan, the biggest and one of the most efficient jet engines ever, is designed to use the alternative fuel. “But industry is generally behind a SAF mandate. And certainly our position as a company is, yes! We need more SAFs. It would be a huge contribution to the planet.”', zh: '英國製造商勞斯萊斯首席技術官保羅·史坦說：「基本上，SAF 必須大幅度提升產量。」該公司下一代 UltraFan 是史上最大且最高效的噴射引擎之一，專為使用替代燃料而設計。「整個產業普遍支持 SAF 強制規定，我們公司的立場當然也是肯定的！我們需要更多 SAF，這將是對地球的一大貢獻。」' },
+              { label: 'L', en: 'At Airbus headquarters in the south of France, there is a flying machine made of composite materials resembling no airliner that has ever taken to the skies, at least outside of science fiction movies or UFO sightings. The plane, known as Maveric, is a model aircraft with a 3.2-meter wingspan. For Airbus, Maveric’s design could hold the answer to this intriguing question: Is there a more efficient—greener—way to design an airliner?', zh: '在法國南部的空中巴士總部，停著一架由複合材料製成的飛行器，外型不像任何曾經升空的大型客機——至少在科幻電影與 UFO 目擊事件之外前所未見。這架名為 Maveric 的模型飛機翼展 3.2 公尺。對空中巴士而言，它的設計或許能解答這個引人入勝的問題：有沒有更高效、更環保的客機設計方式？' },
+              { label: 'M', en: 'For all kinds of reasons, the modern aircraft manufacturing industry does not easily lend itself to the disruption that can so suddenly upend conventional thinking in other industries. A true game changer of an airliner will take many, many years to develop and more years to weather the gauntlet of safety tests involved in certification for commercial service.', zh: '出於種種原因，現代飛機製造業並不容易出現那種在其他產業裡瞬間推翻常規觀念的顛覆變革。一架真正能改變遊戲規則的客機，需要耗費許多年研發，還得再花更多年經受商業營運認證所涉及的嚴苛安全測試。' },
+              { label: 'N', en: 'Yet the so-called blended wing body design employed by Maveric—although with major technical challenges to overcome—could yield as much as a 40 percent reduction in carbon emissions compared with today’s planes. The main advantage of the streamlined design is that the entire aircraft functions much like a wing, reducing drag and making it much easier to generate lift. In the Netherlands, researchers at the Delft University of Technology used similar principles in designing Flying-V, an aircraft that looks very much like a boomerang.', zh: '然而，Maveric 所採用的所謂「翼身融合體」設計（儘管仍有重大技術挑戰待克服），與現今飛機相比最多可減少 40% 的碳排放。這種流線型設計的主要優勢在於整架飛機運作起來就像一片機翼，能降低阻力並更容易產生升力。在荷蘭，台夫特理工大學的研究人員也運用類似原理設計出外型酷似迴力鏢的 Flying-V。' },
+              { label: 'O', en: 'In 2020, Airbus went a step further and created a major stir in the industry by announcing it was working on a line of aircraft with a stunning capability: zero-emission flight. A Maveric variant and two smaller tube-and-wing airliners, it said, would operate on hydrogen fuel. The main by-product? Water vapor.', zh: '2020 年，空中巴士更進一步，宣布正在研發一系列具備令人驚嘆能力（零排放飛行）的飛機，在業界引起巨大轟動。該公司表示，一款 Maveric 變體機型與兩款較小的管翼式客機將靠氫燃料運作，而主要副產品只有水蒸氣。' },
+              { label: 'P', en: 'As is true with electric automobiles, zero emission doesn’t necessarily mean zero pollution. Just as it matters where the electricity comes from to charge the car’s battery, Airbus’s approach begs the question of how to create and store hydrogen fuel.', zh: '正如電動汽車一樣，零排放並不一定代表零污染。就像替汽車電池充電的電力來源至關重要一樣，空中巴士的方案也引出了一個疑問：該如何製造與儲存氫燃料？' },
+              { label: 'Q', en: 'Most hydrogen used today comes from fossil fuels. But so-called green hydrogen, in which clean electricity is used to separate water into hydrogen and oxygen, is the holy grail. Advocates say that technological progress and scaling up will bring green hydrogen its day in the sky.', zh: '現今使用的氫氣大多來自化石燃料，但利用潔淨電力將水分解為氫與氧的所謂「綠氫」才是終極目標。支持者表示，技術進步與擴大規模終將迎來綠氫在天空大放異彩的一天。' },
+              { label: 'R', en: 'In the central California farm town of Hollister, a stubby banana-yellow aerial vehicle with 13 rotors whirls around. It has no pilot.', zh: '在加州中部的農業小鎮霍利斯特，一架短小粗壯、香蕉黃色、配有 13 具旋翼的空中飛行器正快速旋轉著，而且機上沒有機師。' },
+              { label: 'S', en: 'The self-flying electric plane may be an oddity today, but its inventors expect it to be a commonplace feature of tomorrow—the aerial taxi. As more than one evangelist for the urban air mobility industry puts it, “Think: Uber meets Tesla in the sky.”', zh: '這種自動駕駛電動飛機今天或許還是稀奇事物，但發明者預計它會成為明日常見的風景——空中計程車。正如不只一位城市空中交通產業的積極倡導者所說那樣：「想像一下：空中的 Uber 遇上 Tesla。」' },
+              { label: 'T', en: 'Their company, called Wisk, is just one of many aspiring entrants, although with major chops: It has financial backing from Boeing and Kitty Hawk, the aviation start-up founded by Google’s Larry Page. Its vision is a world in which taking a flying taxi will be as easy and affordable as an automobile ride is today—and safer to boot.', zh: '他們名為 Wisk 的公司只是眾多懷抱抱負的新成員之一，但實力雄厚：背後有波音與 Google 創辦人賴瑞·佩吉創立的航空新創 Kitty Hawk 提供財務後盾。其願景是讓未來搭乘飛行計程車像今天坐汽車一樣輕鬆且負擔得起——此外還更安全。' },
+              { label: 'U', en: '“This is not the Wild West,” Gary Gysin, Wisk’s chief executive, tells me when I visit the company’s hangar. “We will absolutely meet the incredibly stringent safety standards already set for the aviation industry. We have to—nobody’s flying anywhere until the FAA (the Federal Aviation Administration) says so.”', zh: '我造訪 Wisk 飛機庫時，執行長蓋瑞·蓋辛告訴我：「這裡不是法外之地。我們絕對會符合航空業既有的極為嚴格安全標準。我們必須如此——在美國聯邦航空總署（FAA）點頭同意前，誰也別想飛上天。」' },
+              { label: 'V', en: 'Just when this particular industry might take off is, well, up in the air. Gysin says the industry likely will start by shuttling people among airports and “vertiports,” which might be a landing pad atop a Manhattan apartment building, or a parking lot in a Los Angeles suburb.', zh: '至於這個特定產業何時會蓬勃發展，目前仍尚未確定。蓋辛表示，產業初期可能會先在機場與「垂直起降場」之間往返穿梭接送乘客，後者可能是曼哈頓公寓頂樓的停機坪，或是洛杉磯郊區的停車場。' },
+              { label: 'W', en: 'Just how strong a public backlash to the idea of air taxis there might be is hard to say. But electric-powered flight, while still severely limited by battery weight and capacity, is happening on another front. One intriguing approach is in British Columbia, Canada, where a commuter seaplane operator is retrofitting its workhorse fleet of 60-year-old de Havilland Beavers and Otters, swapping out gas-fired piston engines for electric motors.', zh: '大眾對空中計程車的想法會有多強烈的反對還很難說；但電動飛行雖然仍嚴重受限於電池重量與容量，卻已在另一個領域悄然展開。一個引人入勝的做法出現在加拿大卑詩省：當地一家通勤水上飛機營運商正改裝其機齡 60 年的主力機隊，將燃油活塞引擎替換成電動馬達。' },
+              { label: 'X', en: 'Greg McDougall, Harbour Air’s founder and chief executive, piloted the December 2019 initial test run on the first such plane. “We’re proud to be the first airline in the world to offer completely clean electric flight, fueled by our province’s sustainable hydropower,” McDougall tells me. “But I’m not doing this just because I’m some wild-eyed environmentalist hippie. I am a businessman. This is going to lower my costs, which is going to lower the cost of everyone’s tickets.”', zh: 'Harbour Air 創辦人兼執行長葛雷格·麥克道格爾在 2019 年 12 月親自駕駛首架改裝飛機完成初期測試。他告訴我：「我們很自豪能成為全球第一家提供完全潔淨電動飛行的航空公司，動力來自本省可持續的水力發電。但我這麼做不只是因為我是什麼狂熱的環保嬉皮；我是商人，這會降低我的成本，進而降低每個人的票價。」' }
+            ]
+          },
+          {
+            id: 'wildfires',
+            label: 'Top 5 Causes of Wildfires (1–13)',
+            title: 'The top five causes of wildfires',
+            titleZh: '森林野火的五大成因',
+            paragraphs: [
+              { label: '1', en: 'How is it, that if you drop a cigarette in a wet forest it starts a fire by accident, but when you’re camping and trying to set a fire on purpose, with dry wood and plenty of matches, you can’t do it?', zh: '為什麼在潮濕的森林裡不小心掉下一根菸蒂就會引發火災，但露營時拿著乾柴和一大堆火柴刻意生火，卻怎麼樣都點不著？' },
+              { label: '2', en: 'Personal fire-making skills aside, the causes of wildfires—defined as large, rapidly spreading fires especially in rural areas—are worth understanding. If we know what causes fires, we can prepare for them, and hopefully, prevent them.', zh: '先不論個人生火技巧，野火（定義為特別在鄉郊地區發生、規模龐大且蔓延迅速的火災）的成因非常值得了解。只要知道火災如何引起，我們就能提前防範，並希望能加以阻止。' },
+              { label: '3', en: 'Wildfires are both destructive and costly—and they’re getting worse. Over the past few years, the number of wildfires has increased around the world, especially in countries with large forests such as Russia and Canada. One country in particular that is facing wildfire problems is the United States. In fact, every state in the western United States has seen an increase in the number of wildfires. They occur up to five times more often than 10 or 20 years ago. The fires burn for longer, too, and last nearly five times as long, and cover six times as much land. In 2015, more than ten million acres of land burned—an area about the size of the entire country of Switzerland. The amount of money spent to put out these fires is climbing to two billion dollars a year.', zh: '野火既具破壞性又代價高昂，而且情況正變得更糟。過去幾年，全球野火數量增加，在俄羅斯、加拿大等擁有大片森林的國家尤為明顯。美國更是面臨嚴重野火問題的國家之一，美西每一州的野火次數都上升，發生頻率最高可達 10 或 20 年前的五倍；燃燒時間延長近五倍，波及面積更達六倍。2015 年燒毀超過一千萬英畝土地，面積約相當於整個瑞士，每年撲滅野火的支出更攀升至二十億美元。' },
+              { label: '4', en: 'What’s causing this? Fires have to be started by a trigger—that is, something that begins the fire. This can be by humans, either on purpose or by accident, or something natural, such as by lightning. But events like these have always happened. Why are they leading to more fires now?', zh: '是什麼造成這個現象？火災必須由「觸發因素」點燃，可能是人為蓄意或意外，也可能是閃電等自然因素。但這類事件向來都有，為什麼如今會引發更多野火？' },
+              { label: '5', en: 'The main answer is global warming: a gradual heating of the planet. This affects forests in several ways. First of all, a warmer climate means a drier climate because more water evaporates. Snow in mountain areas melts earlier, so the ground is drier for a longer period of time. Together, these factors increase the risk of a chance spark growing into a wildfire. Furthermore, when fires do start, the outcome is worse. Because the ground is drier, they burn hotter, spread faster, and last longer. And they’re more difficult to contain or extinguish. Wildfires in large forests can burn for several months.', zh: '主要答案是全球暖化——地球逐漸升溫。這會從幾方面影響森林：首先，氣候變暖代表更多水分蒸發，環境更乾燥；山區積雪提早融化，使地表維持乾燥的時間更長。這些因素加起來，讓一顆偶然的火花更容易演變成野火。此外，一旦起火後果也更嚴重：乾燥的地表讓火勢更猛烈、蔓延更快、持續更久，也更難控制或撲滅，大型森林的野火甚至可延燒數個月。' },
+              { label: '6', en: 'Climate change affects fires in other ways too. When the balance of nature in a forest changes, trees become weak or sick. Insects and other animals damage the weakened trees, which can die, and dead trees become a fuel source for fires. Lightning strikes the Earth more than 100,000 times a day, and 10–20% of these events are capable of starting a fire. It’s clear that steps need to be taken to reduce this risk.', zh: '氣候變遷還會以其他方式影響火災。當森林的自然平衡被打破，樹木會變得虛弱或生病；昆蟲與其他動物啃食虛弱的樹木導致其枯死，而枯木就成了野火的燃料。地球每天遭受超過十萬次雷擊，其中 10% 至 20% 都足以引發火災，顯然我們必須採取行動降低風險。' },
+              { label: '7', en: 'However, about 90% of all wildfires are started by humans. In theory, it should be easier to reduce this number than the number of lightning strikes. Let’s take a closer look at some of the causes.', zh: '然而，大約 90% 的野火其實是由人類引起的。理論上，減少人為起火應該比減少雷擊容易得多。讓我們仔細看看其中幾個主要成因。' },
+              { label: '8', en: 'The fifth most common cause of wildfires started by humans is backyard burning—fires that people set to burn garden waste or trash. These fires may be set following local laws, but then grow too large, are spread by wind, or are not put out correctly. Local laws need to be clarified and properly enforced to reduce risky behavior.', zh: '第五常見的人為野火成因是後院焚燒——人們點火焚燒庭院落葉或垃圾。這些火堆起初或許符合當地法規，但隨後可能失控擴大、被風吹散，或沒有妥善撲滅。當地法規需要更明確並嚴格執法，以減少危險行為。' },
+              { label: '9', en: 'The fourth most common cause is sparks from equipment such as cars, trucks, or farm machinery. Proper maintenance is essential to stop machines from starting a fire.', zh: '第四常見的成因是汽車、卡車或農業機械等設備冒出的火花。妥善保養設備是防止機器引發火災的關鍵。' },
+              { label: '10', en: 'Cigarettes are the third leading cause of wildfires. Education campaigns that teach fire safety are a good way to address this problem.', zh: '香菸是第三大野火成因。宣導防火安全的教育活動是解決此問題的好方法。' },
+              { label: '11', en: 'Second is unsupervised activities, such as children playing with matches or setting off fireworks. Education is important but not sufficient in the case of young children. They need to be watched at all times by parents or other adults and kept away from fuel and things that start fires.', zh: '第二名是無人看管的活動，例如孩童玩火柴或施放煙火。對年幼兒童而言，光靠教育並不夠，家長或其他成人必須隨時看管，並讓他們遠離易燃物與點火器具。' },
+              { label: '12', en: 'And first? The main cause of human-caused wildfires is campfires that are either not in a safe area, get out of control, or aren’t put out properly. Campers and outdoor enthusiasts need to learn where and when it is safe to build a campfire and how to make sure the fire is completely out before they leave the area.', zh: '那麼第一名呢？人為野火最主要的成因是營火——地點不安全、火勢失控，或離開時沒有確實撲滅。露營者與戶外活動愛好者必須學會何時何地適合升營火，以及離開前如何確認火源已完全熄滅。' },
+              { label: '13', en: 'It is true that some fires in wilderness areas can have beneficial effects too, such as helping new trees and plants to grow. However, because recent wildfires burn hotter and longer, these effects don’t always occur. Instead, we lose land, animal, and plant life, and a lot of money. As the Earth grows warmer, we need to work harder to protect forests from wildfires.', zh: '荒野地區的部分火災確實也可能帶來益處，例如幫助新樹木與植物生長。不過，由於近年野火燒得更猛烈且更持久，這些正面效果未必會出現；相反地，我們失去土地、動植物生命與大筆金錢。隨著地球持續暖化，我們更需要努力保護森林免受野火侵害。' }
+            ]
+          },
+          {
+            id: 'climateFire',
+            label: 'Climate & View of Fire (1–8)',
+            title: 'Is the climate changing our view of fire?',
+            titleZh: '氣候變遷是否正在改變我們對火的看法？',
+            paragraphs: [
+              { label: '1', en: 'Historically, fire was deliberately used to support farming, technology, and urban growth, while also clearing dead plants so healthier vegetation could renew the land; by the late 20th century, however, heavy resource consumption linked to civilization contributed to climate change and prompted a reassessment of fire.', zh: '從歷史上看，人類長期有意識地用火來推動農業、科技與城市發展，並藉著燒除枯萎植物讓土地更新、幫助健康植被生長；但到了二十世紀後半葉，文明發展大量消耗資源並加劇氣候變遷，人們也因此必須重新審視對火的態度。' },
+              { label: '2', en: 'Australia’s 2019–2020 Black Summer illustrates this shift: following one of the hottest and driest years on record in 2019, extreme heat, drought, and parched ground fueled blazes that burned roughly 60 million acres and highlighted dangers to people and wildlife.', zh: '澳洲 2019 至 2020 年的「黑色夏季」正是觀念轉變的例子：2019 年創下當地有紀錄以來最炎熱乾燥的年份之一，缺雨、土地乾涸與高溫助長大火燒毀約六千萬英畝土地，凸顯野火對人類與動物的威脅。' },
+              { label: '3', en: 'Another massive event was the 2003 Siberian Taiga wildfire, which scorched over 55 million acres; alongside climate factors, weak official communication played a major role because routine farm burning led authorities to fight only fires near settlements without alerting distant communities.', zh: '另一場規模驚人的火災是 2003 年西伯利亞泰加林野火，焚毀超過五千五百萬英畝土地；除了氣候因素外，官方溝通不良也是主因，由於當地農園焚燒植被十分常見，當局只撲滅靠近聚落的火勢，未及時通報其他社區火災數量與規模。' },
+              { label: '4', en: 'Attitudes are shifting most clearly around controlled burns, a centuries-old method where firefighters ignite and monitor fires to clear dead fuel and leave a burnt fire break; environmental changes now complicate this practice, especially after major U.S. wildfires began as controlled burns.', zh: '人們對火的態度轉變最明顯體現在「計畫性焚燒」上：這項沿用數百年的做法由消防人員選定並監控區域點火，燒光枯木與落葉以形成阻隔野火蔓延的防火帶；然而環境變化使舊方法面臨挑戰，尤其美國多場大型野火正是源自計畫性焚燒。' },
+              { label: '5', en: 'In 2022, New Mexico’s Calf Canyon and Hermits Peak Fire burned about 350,000 acres—twice New York City’s area—after two federal controlled burns merged: snow placed over January wood piles failed to extinguish smoldering embers that reignited in April winds, while high winds also pushed an April burn across fire breaks.', zh: '2022 年新墨西哥州卡夫峽谷與隱士峰大火燒毀約三十五萬英畝（相當於紐約市面積兩倍），起因是聯邦當局兩場計畫性焚燒合而為一：一月原以為覆雪能撲滅木堆餘燼，未料雪融後在四月強風中復燃，另一場四月焚燒也被強風吹越防火帶。' },
+              { label: '6', en: 'Although nobody died in the 2022 blaze, hundreds of structures burned and thousands more were at risk; officials admitted errors and proposed stricter rules, yet many local residents oppose using controlled burns again and ask what alternative prevention methods exist.', zh: '2022 年這場大火幸未造成人員喪生，但數百棟建築被毀、數千棟受威脅；當局承認失誤並打算訂定新規範，不過許多當地居民認為出錯代價過高而反對再採用計畫性焚燒，並追問還能如何預防野火。' },
+              { label: '7', en: 'Effective wildfire response depends heavily on information: as Siberia’s fires showed, regions need to share updates to coordinate action, while scientific studies, danger ratings, and data analysis deepen insight into causes, prevention, and response.', zh: '應對野火的關鍵在於資訊共享：正如西伯利亞野火所顯示，不同地區必須互通消息才能協力滅火；同時透過研究野火、評估潛在危險等級與分析數據，當局能更了解成因並改善預防與應變方式。' },
+              { label: '8', en: 'Alternative methods such as mechanical clearing and chemical herbicides can remove or suppress dead vegetation, yet machines generate noise and air emissions, chemicals pollute soil and water, and both cost far more and act more slowly than controlled burns—though every approach shares the goal of healthy forests and safe communities.', zh: '其他防範技術包括以機械砍除清理枯萎植物，或以化學藥劑清除並抑制植物生長，但機械會製造空氣與噪音污染，化學品會污染土壤與水源，且成本更高、耗時更久，遠不如計畫性焚燒便宜迅速；無論採用何種方式，目標都是維持森林健康並保護周邊社區。' }
+            ]
+          }
+        ],
+        summaries: [
+          {
+            id: 'sum_aviation',
+            tag: 'Unit 4 · 綠色航空轉型',
+            title: 'Can the aviation industry reinvent itself to make flying less harmful to the environment?',
+            coreIdea: '探討航空業面對暖化壓力時，應靠減少搭機（「飛行恥辱」）還是透過燃料與機體創新實現減碳，並比較三條技術路線的可行性與瓶頸。',
+            points: [
+              '背景與爭議：航空被部分專家估計佔人類暖化貢獻最高約 5%；歐洲興起 flygskam（飛行恥辱）運動，法國限制短程國內航班改搭火車，英國委員會建議取消鼓勵過度飛行的里程獎勵，但業界主張解方在於環保化而非禁止旅行。',
+              '路線一｜永續航空燃料（SAF）：可用廢棄物提煉且較傳統煤油潔淨，但成本高出 2 至 6 倍、總量仍遠低於 2019 年耗油量的 0.1%，且不宜大量依賴糧食作物以免爭奪土地與水源；要壓低價格需靠政策（如碳稅或強制混摻比例）打破供需僵局。',
+              '路線二｜新機體與氫燃料：空中巴士測試翼身融合模型機 Maveric（翼展 3.2 公尺，理論上最多減碳約 40%），荷蘭亦研發類似迴力鏢外型的 Flying-V；氫燃料飛機副產品為水蒸氣，但關鍵仍在於能否以潔淨電力製備「綠氫」並解決儲存難題。',
+              '路線三｜電動飛行與改裝：自動駕駛電動空中計程車（如 Wisk）仍須通過嚴格安全認證並建置起降場；受限電池重量與容量，加拿大 Harbour Air 先將既有水上飛機改裝電動馬達，以水力發電降低營運成本。'
+            ],
+            keywords: ['aviation', 'flygskam', 'decarbonizing', 'sustainable aviation fuel (SAF)', 'chicken-or-egg dilemma', 'blended wing body', 'green hydrogen', 'retrofitting']
+          },
+          {
+            id: 'sum_causes',
+            tag: 'Unit 3 (p.49) · 野火成因',
+            title: 'The top five causes of wildfires',
+            coreIdea: '區分自然與人為觸發因素，說明全球暖化如何放大火勢，並由第五名至第一名排列人類引發野火的常見原因。',
+            points: [
+              '趨勢與數據：美西各州野火頻率最高增至 10 至 20 年前的五倍，延燒時間近五倍、面積達六倍；2015 年燒毀逾一千萬英畝（約等同瑞士面積），年滅火開銷逼近二十億美元。',
+              '氣候放大效應：暖化加速蒸發並讓山區積雪提早融化，使地表長期乾燥，火花更易成災且更難撲滅；森林失衡與蟲害亦製造更多枯木燃料，加上全球每日逾十萬次雷擊（約 10%–20% 可起火）。',
+              '五大主要人為成因（約佔總數 90%）：⑤ 後院焚燒落葉垃圾失控；④ 車輛與農機火花（需妥善保養）；③ 亂丟菸蒂（靠安全宣導）；② 無人看管活動如孩童玩火柴煙火（須成人全程監護）；① 營火選址不當、失控或未徹底熄滅。',
+              '生態平衡轉變：過去部分荒野火災能促進新植被更新，但近年火勢過猛過久，反而造成土地、生態與經濟損失。'
+            ],
+            keywords: ['trigger', 'evaporate', 'spark', 'contain / extinguish', 'backyard burning', 'unsupervised activities', 'campfires']
+          },
+          {
+            id: 'sum_climate_fire',
+            tag: 'Unit 3 (p.53–54) · 用火觀念轉變',
+            title: 'Is the climate changing our view of fire?',
+            coreIdea: '回顧人類從善用火源到面對極端野火的轉折，重點分析「計畫性焚燒」的利弊、跨區資訊共享的重要性與替代方案代價。',
+            points: [
+              '兩大極端案例：澳洲 2019–2020「黑色夏季」在高溫乾旱下燒毀約六千萬英畝；2003 年西伯利亞泰加林大火焚毀逾五千五百萬英畝，除氣候因素外，當局未跨區通報火情也加速蔓延。',
+              '計畫性焚燒（controlled burns）的兩難：消防員藉主動受控點火清除枯枝落葉並建立防火帶（fire break），但 2022 年新墨西哥州卡夫峽谷與隱士峰大火燒毀約三十五萬英畝，正是因覆雪未熄的餘燼復燃與強風吹越防火帶所致。',
+              '資訊與研究價值：跨區即時共享火情、評估危險等級及分析歷史數據，能提升預防與聯合滅火效率。',
+              '替代技術比較：機械清理會產生噪音與廢氣，化學除草劑會污染土壤和水源，兩者成本更高且耗時，因此社會仍在安全規範與成本效率之間尋求平衡。'
+            ],
+            keywords: ['deliberately', 'unpredictable', 'spread', 'controlled burns', 'fire break', 'information sharing', 'mechanical / chemical clearing']
+          }
+        ]
+      }
+    ];
+
+    /** Application state stored in memory and persisted safely to localStorage */
+    const state = {
+      currentView: 'home',
+      activePartIndex: 0,
+      focusedInputId: null,
+      vocabGroup: 'ALL',
+      studyTab: 'grammar',
+      studyVocabGroup: 'ALL',
+      studyVocabQuery: '',
+      studyMaskMode: 'none',
+      studyPassageId: 'aviation',
+      studyTranslateMode: 'both',
+      randomRewriteNum: null,
+      responses: {},
+      checkedParts: {},
+      showAnswers: {},
+      stepChecks: {},
+      showModelEssay: false
+    };
+
+    try {
+      const saved = localStorage.getItem('s5_english_practice_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        Object.assign(state, parsed);
+      }
+    } catch (err) {
+      // Ignore storage access errors in restricted frames
+    }
+
+    // Clamp activePartIndex if previous state pointed beyond current PARTS length
+    if (state.activePartIndex >= PARTS.length || state.activePartIndex < 0) {
+      state.activePartIndex = PARTS.findIndex((p) => p.type === 'study');
+      if (state.activePartIndex < 0) state.activePartIndex = 0;
+      state.studyTab = 'summaries';
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('s5_english_practice_v1', JSON.stringify(state));
+      } catch (err) {
+        // Ignore storage write errors
+      }
+    }
+
+    /** Pick a random sentence item from Sentence Rewriting (preferring unanswered or different item) */
+    function pickRandomRewriteItem(part, excludeNum = null) {
+      const pool = part.items;
+      const unanswered = pool.filter((it) => {
+        const val = (state.responses[`${part.id}_rw_${it.num}`] || '').trim();
+        return !val && it.num !== excludeNum;
+      });
+      const candidates = unanswered.length > 0
+        ? unanswered
+        : pool.filter((it) => it.num !== excludeNum);
+      const source = candidates.length > 0 ? candidates : pool;
+      const chosen = source[Math.floor(Math.random() * source.length)];
+      state.randomRewriteNum = chosen.num;
+      saveState();
+      return chosen;
+    }
+
+    /** Ensure progress is flushed whenever the user leaves or switches away */
+    window.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveState();
+    });
+    window.addEventListener('beforeunload', saveState);
+    window.addEventListener('pagehide', saveState);
+
+    /** Escape HTML special characters before injecting text into templates */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /** Normalize user input for case-, apostrophe-, punctuation-, and space-insensitive matching */
+    function normalizeText(str) {
+      return String(str ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/[’‘]/g, "'")
+        .replace(/[.,!?;:"()]/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    /** Display a non-blocking status toast message */
+    function showToast(message, tone = 'info') {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      const styles = {
+        success: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+        warn: 'bg-amber-50 border-amber-300 text-amber-900',
+        info: 'bg-indigo-50 border-indigo-200 text-indigo-900'
+      };
+      toast.className = `mb-4 px-4 py-3 rounded-xl text-sm font-medium border transition ${styles[tone] || styles.info}`;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+    }
+
+    /** Render top horizontal navigation tabs: separated large Study Notes button + Practice buttons */
+    function renderTabs() {
+      const studyIndex = PARTS.findIndex((p) => p.type === 'study');
+      const studyPart = studyIndex >= 0 ? PARTS[studyIndex] : null;
+      const studySlot = document.getElementById('study-nav-slot');
+      if (studySlot && studyPart) {
+        const isStudyActive = state.currentView === 'practice' && state.activePartIndex === studyIndex;
+        studySlot.innerHTML = `
+          <button
+            type="button"
+            data-tab-index="${studyIndex}"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-2xl text-sm sm:text-base font-bold border-2 transition shadow-sm flex items-center justify-center gap-2 ${
+              isStudyActive
+                ? 'bg-emerald-700 text-white border-emerald-700'
+                : 'bg-emerald-50 text-emerald-900 border-emerald-400 hover:bg-emerald-100'
+            }"
+          >
+            <span>學習筆記</span>
+          </button>
+        `;
+      }
+
+      const nav = document.getElementById('part-tabs');
+      nav.innerHTML = PARTS.map((part, idx) => {
+        if (part.type === 'study') return '';
+        const isActive = state.currentView === 'practice' && idx === state.activePartIndex;
+        const isDone = Boolean(state.checkedParts[part.id]);
+        return `
+          <button
+            type="button"
+            data-tab-index="${idx}"
+            class="shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 ${
+              isActive
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }"
+          >
+            <span>${escapeHtml(part.shortTitle)}</span>
+            ${isDone ? `<span class="w-2 h-2 rounded-full ${isActive ? 'bg-emerald-300' : 'bg-emerald-500'}" title="已批改"></span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      const practiceParts = PARTS.filter((p) => p.type !== 'study');
+      const completedCount = practiceParts.filter((p) => Boolean(state.checkedParts[p.id])).length;
+      document.getElementById('global-score').textContent = `已完成：${completedCount} / ${practiceParts.length}`;
+      document.getElementById('part-indicator').textContent = `${PARTS[state.activePartIndex].shortTitle}（${state.activePartIndex + 1} / ${PARTS.length}）`;
+      document.getElementById('prev-part-btn').disabled = state.activePartIndex === 0;
+      document.getElementById('next-part-btn').disabled = state.activePartIndex === PARTS.length - 1;
+
+      const homeBtn = document.getElementById('go-home-btn');
+      if (homeBtn) {
+        homeBtn.className = state.currentView === 'home'
+          ? 'px-3 py-1.5 rounded-xl border border-indigo-600 bg-indigo-600 text-white transition font-semibold'
+          : 'px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition font-semibold';
+      }
+    }
+
+    /** Compute simple answered progress label for a Part card on the Home page */
+    function getPartProgressText(part) {
+      let answered = 0;
+      let total = 0;
+      if (part.type === 'fill') {
+        part.items.forEach((item) => {
+          item.answers.forEach((_, bIdx) => {
+            total += 1;
+            if ((state.responses[`${part.id}_q${item.num}_b${bIdx}`] || '').trim()) answered += 1;
+          });
+        });
+      } else if (part.type === 'mc') {
+        total = part.items.length;
+        answered = part.items.filter((it) => state.responses[`${part.id}_mc_${it.num}`] !== undefined).length;
+      } else if (part.type === 'review') {
+        total = part.mcItems.length + part.errorItems.length;
+        answered =
+          part.mcItems.filter((it) => state.responses[`${part.id}_mc_${it.num}`] !== undefined).length +
+          part.errorItems.filter((it) => (state.responses[`${part.id}_err_fix_${it.num}`] || '').trim()).length;
+      } else if (part.type === 'rewrite') {
+        total = part.items.length;
+        answered = part.items.filter((it) => (state.responses[`${part.id}_rw_${it.num}`] || '').trim()).length;
+      } else if (part.type === 'composing') {
+        total = part.steps.length;
+        answered = part.steps.filter((_, idx) => Boolean(state.stepChecks[`${part.id}_step_${idx}`])).length;
+      } else if (part.type === 'vocab_zh_en') {
+        total = part.items.length;
+        answered = part.items.filter((it) => (state.responses[`${part.id}_v_${it.num}`] || '').trim()).length;
+      } else if (part.type === 'study') {
+        total = part.activity1.length;
+        answered = part.activity1.filter((it) => state.responses[`${part.id}_a1_${it.num}`] !== undefined).length;
+      }
+      return `${answered} / ${total}`;
+    }
+
+    /** Render the dedicated Home Page view */
+    function renderHomeView() {
+      const homeView = document.getElementById('home-view');
+      const partContainer = document.getElementById('part-container');
+      const bottomNav = document.getElementById('bottom-nav');
+      const isHome = state.currentView === 'home';
+
+      homeView.classList.toggle('hidden', !isHome);
+      partContainer.classList.toggle('hidden', isHome);
+      bottomNav.classList.toggle('hidden', isHome);
+
+      if (!isHome) return;
+
+      const continueBtn = document.getElementById('continue-last-btn');
+      const lastPart = PARTS[state.activePartIndex] || PARTS[0];
+      continueBtn.textContent = `繼續：${lastPart.shortTitle} →`;
+
+      const studyIndex = PARTS.findIndex((p) => p.type === 'study');
+      const homeStudySlot = document.getElementById('home-study-slot');
+      if (homeStudySlot && studyIndex >= 0) {
+        homeStudySlot.innerHTML = `
+          <button
+            type="button"
+            data-tab-index="${studyIndex}"
+            class="w-full text-left p-5 sm:p-6 rounded-2xl border-2 border-emerald-400 bg-emerald-50/90 hover:bg-emerald-100/80 shadow-sm transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          >
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-xs font-bold mb-1.5">溫習專區</span>
+              <h3 class="text-lg sm:text-xl font-bold text-emerald-950">學習筆記（與練習區分開）</h3>
+              <p class="text-xs sm:text-sm text-emerald-800 mt-0.5">Grammar 6.1–6.5 · 120 個生字 · 30 個介系詞搭配 · 30 組學術詞族 · 3 篇課文逐段翻譯 · 課文總結</p>
+            </div>
+            <span class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-sm">開啟學習筆記 →</span>
+          </button>
+        `;
+      }
+
+      const grid = document.getElementById('home-parts-grid');
+      grid.innerHTML = PARTS.map((part, idx) => {
+        if (part.type === 'study') return '';
+        const isDone = Boolean(state.checkedParts[part.id]);
+        const progress = getPartProgressText(part);
+        return `
+          <button
+            type="button"
+            data-tab-index="${idx}"
+            class="text-left p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-400 hover:shadow-sm transition flex flex-col justify-between gap-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-500">${escapeHtml(part.badge)}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-50 text-indigo-700'
+              }">
+                ${isDone ? `已批改 · ${progress}` : `進度 ${progress}`}
+              </span>
+            </div>
+            <p class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(part.shortTitle)}</p>
+            <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(part.title)}</p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /** Render clickable Word Bank chips */
+    function renderWordBank(part) {
+      if (!part.wordBank || part.wordBank.length === 0) return '';
+      return `
+        <div class="mb-6 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2.5">Word Bank（點選可填入目前空格）</p>
+          <div class="flex flex-wrap gap-2">
+            ${part.wordBank.map((word) => `
+              <button
+                type="button"
+                data-bank-word="${escapeHtml(word)}"
+                class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium hover:border-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 transition"
+              >
+                ${escapeHtml(word)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /** Evaluate a single fill-in-the-blank input against accepted answers */
+    function isFillCorrect(val, acceptedList) {
+      const clean = normalizeText(val);
+      return acceptedList.some((ans) => normalizeText(ans) === clean);
+    }
+
+    /** Render active Part content */
+    function renderActivePart() {
+      const part = PARTS[state.activePartIndex];
+      const container = document.getElementById('part-container');
+      const checked = Boolean(state.checkedParts[part.id]);
+      const showAns = Boolean(state.showAnswers[part.id]);
+
+      let bodyHtml = '';
+
+      if (part.type === 'fill') {
+        bodyHtml = renderWordBank(part);
+        bodyHtml += `<div class="space-y-4">`;
+        part.items.forEach((item) => {
+          const isParagraph = Boolean(item.inlineParagraph);
+          let sentenceHtml = '';
+          for (let i = 0; i < item.segments.length; i++) {
+            sentenceHtml += escapeHtml(item.segments[i]);
+            if (i < item.answers.length) {
+              const inputId = `${part.id}_q${item.num}_b${i}`;
+              const currentVal = state.responses[inputId] || '';
+              const correct = checked ? isFillCorrect(currentVal, item.answers[i]) : null;
+              const borderClass = checked
+                ? correct
+                  ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                  : 'border-rose-500 bg-rose-50 text-rose-900'
+                : 'border-slate-300 bg-white focus:border-indigo-500';
+              sentenceHtml += `
+                <input
+                  id="${inputId}"
+                  data-input-id="${inputId}"
+                  type="text"
+                  value="${escapeHtml(currentVal)}"
+                  placeholder="輸入答案"
+                  class="inline-block mx-1 my-1 px-2.5 py-1 rounded-lg border-2 text-sm font-medium outline-none transition w-36 sm:w-44 ${borderClass}"
+                />
+              `;
+              if (showAns || (checked && !correct)) {
+                sentenceHtml += `<span class="inline-block mr-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-semibold">${escapeHtml(item.answers[i][0])}</span>`;
+              }
+            }
+          }
+          bodyHtml += `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white leading-relaxed text-sm sm:text-base">
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                ${isParagraph ? '' : `<span class="font-bold text-indigo-700">${item.num}.</span>`}
+                ${item.tag ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-semibold">${escapeHtml(item.tag)}</span>` : ''}
+              </div>
+              <div>${sentenceHtml}</div>
+              ${item.note && (checked || showAns) ? `<p class="mt-2 text-xs text-slate-500">提示：${escapeHtml(item.note)}</p>` : ''}
+            </div>
+          `;
+        });
+        bodyHtml += `</div>`;
+      } else if (part.type === 'mc') {
+        bodyHtml = `<div class="space-y-4">`;
+        part.items.forEach((item) => {
+          const key = `${part.id}_mc_${item.num}`;
+          const selected = state.responses[key];
+          bodyHtml += `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white">
+              <p class="text-sm sm:text-base font-medium text-slate-900 mb-3">
+                <span class="font-bold text-indigo-700 mr-1">${item.num}.</span>${escapeHtml(item.stem)}
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${item.options.map((opt, oIdx) => {
+                  const isPicked = selected === oIdx;
+                  const isRight = oIdx === item.answer;
+                  let btnStyle = 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800';
+                  if (checked || showAns) {
+                    if (isRight) btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+                    else if (isPicked && !isRight) btnStyle = 'border-rose-500 bg-rose-50 text-rose-900';
+                  } else if (isPicked) {
+                    btnStyle = 'border-indigo-600 bg-indigo-50 text-indigo-900 font-semibold';
+                  }
+                  return `
+                    <button
+                      type="button"
+                      data-mc-key="${key}"
+                      data-mc-index="${oIdx}"
+                      class="text-left px-3.5 py-2.5 rounded-xl border-2 text-sm transition ${btnStyle}"
+                    >
+                      ${escapeHtml(opt)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        });
+        bodyHtml += `</div>`;
+      } else if (part.type === 'review') {
+        bodyHtml = `<h3 class="text-sm font-bold uppercase tracking-wide text-slate-500 mb-3">Multiple Choice (1–5)</h3><div class="space-y-4 mb-8">`;
+        part.mcItems.forEach((item) => {
+          const key = `${part.id}_mc_${item.num}`;
+          const selected = state.responses[key];
+          bodyHtml += `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white">
+              <p class="text-sm sm:text-base font-medium text-slate-900 mb-3">
+                <span class="font-bold text-indigo-700 mr-1">${item.num}.</span>${escapeHtml(item.stem)}
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${item.options.map((opt, oIdx) => {
+                  const isPicked = selected === oIdx;
+                  const isRight = oIdx === item.answer;
+                  let btnStyle = 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800';
+                  if (checked || showAns) {
+                    if (isRight) btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+                    else if (isPicked && !isRight) btnStyle = 'border-rose-500 bg-rose-50 text-rose-900';
+                  } else if (isPicked) {
+                    btnStyle = 'border-indigo-600 bg-indigo-50 text-indigo-900 font-semibold';
+                  }
+                  return `
+                    <button
+                      type="button"
+                      data-mc-key="${key}"
+                      data-mc-index="${oIdx}"
+                      class="text-left px-3.5 py-2.5 rounded-xl border-2 text-sm transition ${btnStyle}"
+                    >
+                      ${escapeHtml(opt)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        });
+        bodyHtml += `</div><h3 class="text-sm font-bold uppercase tracking-wide text-slate-500 mb-3">Error Correction (6–8)</h3><div class="space-y-4">`;
+        part.errorItems.forEach((item) => {
+          const pickKey = `${part.id}_err_pick_${item.num}`;
+          const fixKey = `${part.id}_err_fix_${item.num}`;
+          const picked = state.responses[pickKey] || '';
+          const fixed = state.responses[fixKey] || '';
+          const pickOk = checked ? picked === item.wrongText : null;
+          const fixOk = checked ? isFillCorrect(fixed, item.corrections) : null;
+
+          const inlineSentence = item.parts.map((seg) => {
+            if (!seg.underlined) return escapeHtml(seg.text);
+            const active = picked === seg.text;
+            let cls = 'underline decoration-2 underline-offset-4 px-1 rounded cursor-pointer transition ';
+            if (checked || showAns) {
+              if (seg.text === item.wrongText) cls += 'bg-emerald-100 text-emerald-900 font-semibold';
+              else if (active) cls += 'bg-rose-100 text-rose-900';
+              else cls += 'hover:bg-slate-100';
+            } else {
+              cls += active ? 'bg-indigo-100 text-indigo-900 font-semibold' : 'hover:bg-amber-50';
+            }
+            return `<button type="button" data-err-pick="${pickKey}" data-err-val="${escapeHtml(seg.text)}" class="${cls}">${escapeHtml(seg.text)}</button>`;
+          }).join('');
+
+          bodyHtml += `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
+              <p class="text-sm sm:text-base leading-relaxed">
+                <span class="font-bold text-indigo-700 mr-1">${item.num}.</span>${inlineSentence}
+              </p>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2 text-xs sm:text-sm">
+                <span class="text-slate-600">已選錯誤：<strong class="${pickOk === false ? 'text-rose-600' : 'text-slate-900'}">${escapeHtml(picked || '（請點選上方畫線處）')}</strong></span>
+                <input
+                  id="${fixKey}"
+                  data-input-id="${fixKey}"
+                  type="text"
+                  value="${escapeHtml(fixed)}"
+                  placeholder="輸入改正後的片語"
+                  class="px-3 py-1.5 rounded-lg border-2 text-sm outline-none sm:w-60 ${
+                    checked
+                      ? fixOk
+                        ? 'border-emerald-500 bg-emerald-50'
+                        : 'border-rose-500 bg-rose-50'
+                      : 'border-slate-300 focus:border-indigo-500'
+                  }"
+                />
+              </div>
+              ${(checked || showAns) ? `<p class="text-xs text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg">正確答案：<strong>${escapeHtml(item.wrongText)}</strong> → <strong>${escapeHtml(item.corrections[0])}</strong>（${escapeHtml(item.note)}）</p>` : ''}
+            </div>
+          `;
+        });
+        bodyHtml += `</div>`;
+      } else if (part.type === 'rewrite') {
+        bodyHtml = renderWordBank(part);
+        let itemsToRender = part.items;
+        if (part.singleRandomMode) {
+          let currentItem = part.items.find((it) => it.num === state.randomRewriteNum);
+          if (!currentItem) currentItem = pickRandomRewriteItem(part);
+          itemsToRender = [currentItem];
+          const doneCount = part.items.filter((it) => (state.responses[`${part.id}_rw_${it.num}`] || '').trim()).length;
+          bodyHtml += `
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-indigo-50 border border-indigo-100">
+              <span class="text-xs sm:text-sm font-semibold text-indigo-900">隨機單題模式（已填寫 ${doneCount} / ${part.items.length} 句）</span>
+              <button id="draw-random-rewrite-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-semibold transition">
+                🎲 再抽一句
+              </button>
+            </div>
+          `;
+        }
+        bodyHtml += `<div class="space-y-4">`;
+        itemsToRender.forEach((item) => {
+          const inputId = `${part.id}_rw_${item.num}`;
+          const val = state.responses[inputId] || '';
+          let statusBadge = '';
+          let borderCls = 'border-slate-300 focus:border-indigo-500';
+          if (checked) {
+            let ok = false;
+            if (item.accept) {
+              ok = isFillCorrect(val, item.accept);
+            } else if (item.keywords) {
+              const norm = normalizeText(val);
+              ok = item.keywords.some((kw) => norm.includes(kw));
+            }
+            borderCls = ok ? 'border-emerald-500 bg-emerald-50' : 'border-amber-500 bg-amber-50';
+            statusBadge = ok
+              ? '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-semibold">符合要求</span>'
+              : '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-semibold">請對照參考答案</span>';
+          }
+          bodyHtml += `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-sm sm:text-base font-medium text-slate-900">
+                  <span class="font-bold text-indigo-700 mr-1">${item.num}.</span>${escapeHtml(item.prompt)}
+                </p>
+                ${statusBadge}
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                ${item.prefix ? `<span class="text-sm font-medium text-slate-700 shrink-0">${escapeHtml(item.prefix)}</span>` : ''}
+                <input
+                  id="${inputId}"
+                  data-input-id="${inputId}"
+                  type="text"
+                  value="${escapeHtml(val)}"
+                  placeholder="輸入改寫內容"
+                  class="w-full px-3 py-2 rounded-xl border-2 text-sm outline-none transition ${borderCls}"
+                />
+              </div>
+              ${(checked || showAns) ? `<p class="text-xs text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg">參考答案：<strong>${escapeHtml(item.sample)}</strong></p>` : ''}
+            </div>
+          `;
+        });
+        bodyHtml += `</div>`;
+      } else if (part.type === 'composing') {
+        const draftKey = `${part.id}_essay_draft`;
+        const draft = state.responses[draftKey] || '';
+        bodyHtml = `
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 mb-6 space-y-3">
+            <h3 class="text-base font-bold text-slate-900 text-center">${escapeHtml(part.essayTitle)}</h3>
+            ${part.paragraphs.map((p) => `<p class="text-sm sm:text-base leading-relaxed text-slate-700">${escapeHtml(p)}</p>`).join('')}
+          </div>
+          <h3 class="text-sm font-bold uppercase tracking-wide text-slate-500 mb-3">10 Editing Steps Checklist</h3>
+          <div class="space-y-2 mb-6">
+            ${part.steps.map((step, idx) => {
+              const stepKey = `${part.id}_step_${idx}`;
+              const isChecked = Boolean(state.stepChecks[stepKey]);
+              return `
+                <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-sm">
+                  <input type="checkbox" data-step-key="${stepKey}" ${isChecked ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  <span class="${isChecked ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(step)}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+          <label for="${draftKey}" class="block text-sm font-semibold text-slate-800 mb-2">你的修訂版文章（自動暫存於瀏覽器）：</label>
+          <textarea
+            id="${draftKey}"
+            data-input-id="${draftKey}"
+            rows="7"
+            placeholder="在此貼上或改寫 Driverless Cars..."
+            class="w-full p-3.5 rounded-xl border-2 border-slate-300 focus:border-indigo-500 text-sm leading-relaxed outline-none"
+          >${escapeHtml(draft)}</textarea>
+          ${(showAns || state.showModelEssay) ? `
+            <div class="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm leading-relaxed text-emerald-950 whitespace-pre-line">
+              <strong class="block mb-1 text-emerald-900">參考修訂稿：</strong>${escapeHtml(part.modelRevision)}
+            </div>
+          ` : ''}
+        `;
+      } else if (part.type === 'vocab_zh_en') {
+        const groups = ['ALL', 'A–I', 'J–P', 'Q–X'];
+        const visibleItems = state.vocabGroup === 'ALL'
+          ? part.items
+          : part.items.filter((item) => item.group === state.vocabGroup);
+        bodyHtml = `
+          <div class="flex flex-wrap gap-2 mb-5">
+            ${groups.map((grp) => {
+              const active = state.vocabGroup === grp;
+              const label = grp === 'ALL' ? `全部 (${part.items.length})` : `段落 ${grp}`;
+              return `
+                <button
+                  type="button"
+                  data-vocab-group="${grp}"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    active
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }"
+                >
+                  ${label}
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${visibleItems.map((item) => {
+              const inputId = `${part.id}_v_${item.num}`;
+              const val = state.responses[inputId] || '';
+              const ok = checked ? isFillCorrect(val, item.en) : null;
+              const borderCls = checked
+                ? ok
+                  ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                  : 'border-rose-500 bg-rose-50 text-rose-900'
+                : 'border-slate-300 bg-white focus:border-indigo-500';
+              return `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-semibold text-slate-900">
+                      <span class="text-indigo-700 mr-1">${item.num}.</span>${escapeHtml(item.zh)}
+                    </span>
+                    <span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-500 font-medium">${escapeHtml(item.group)}</span>
+                  </div>
+                  <input
+                    id="${inputId}"
+                    data-input-id="${inputId}"
+                    type="text"
+                    value="${escapeHtml(val)}"
+                    placeholder="輸入英文生字或片語"
+                    class="w-full px-3 py-1.5 rounded-lg border-2 text-sm outline-none transition ${borderCls}"
+                  />
+                  ${(showAns || (checked && !ok)) ? `<p class="text-xs text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md">答案：<strong>${escapeHtml(item.en[0])}</strong></p>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (part.type === 'study') {
+        const activeTab = state.studyTab || 'grammar';
+        const vocabPart = PARTS.find((p) => p.id === 'part11');
+        const allVocab = vocabPart ? vocabPart.items : [];
+        const q = (state.studyVocabQuery || '').trim().toLowerCase();
+        const filteredVocab = allVocab.filter((item) => {
+          const matchGroup = state.studyVocabGroup === 'ALL' || item.group === state.studyVocabGroup;
+          const matchQuery = !q || item.zh.toLowerCase().includes(q) || item.en.some((w) => w.toLowerCase().includes(q));
+          return matchGroup && matchQuery;
+        });
+
+        const studyTabs = [
+          { id: 'grammar', label: 'Grammar 重點 (6.1–6.5)' },
+          { id: 'vocab', label: `Vocab 生字 (${allVocab.length} 詞)` },
+          { id: 'prepositions', label: '30 介系詞搭配' },
+          { id: 'wordFamilies', label: '30 學術詞族表' },
+          { id: 'translate', label: '課文翻譯 (中英對照)' },
+          { id: 'summaries', label: '課文總結 (3 篇)' }
+        ];
+
+        bodyHtml = `
+          <div class="flex flex-wrap gap-2 mb-6">
+            ${studyTabs.map((t) => {
+              const active = activeTab === t.id;
+              return `
+                <button type="button" data-study-tab="${t.id}" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${
+                  active
+                    ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }">
+                  ${escapeHtml(t.label)}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        if (activeTab === 'grammar') {
+          bodyHtml += `<div class="space-y-5">`;
+          part.grammarSections.forEach((sec) => {
+            bodyHtml += `
+              <div class="rounded-2xl border border-slate-200 overflow-hidden bg-white">
+                <div class="px-4 py-3 bg-emerald-800 text-white flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-emerald-600 text-xs font-bold">${escapeHtml(sec.code)}</span>
+                  <h3 class="text-sm sm:text-base font-bold">${escapeHtml(sec.heading)}</h3>
+                </div>
+                <div class="divide-y divide-slate-100">
+                  ${sec.rows.map((row) => `
+                    <div class="p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-2 text-sm">
+                      <div class="md:col-span-3 font-bold text-indigo-800">${escapeHtml(row.term)}</div>
+                      <div class="md:col-span-4 text-slate-700">${escapeHtml(row.desc)}</div>
+                      <div class="md:col-span-5 text-slate-600 italic">${escapeHtml(row.example)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+                ${sec.notes.length > 0 ? `
+                  <div class="px-4 py-3 bg-amber-50 border-t border-amber-100 space-y-1">
+                    ${sec.notes.map((n) => `<p class="text-xs text-amber-900">${escapeHtml(n)}</p>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          });
+
+          bodyHtml += `
+            <div class="pt-4">
+              <h3 class="text-base font-bold text-slate-900 mb-3">Activity 1 隨堂練習（p.77 點選括號內正確答案）</h3>
+              <div class="space-y-3">
+                ${part.activity1.map((item) => {
+                  const key = `${part.id}_a1_${item.num}`;
+                  const picked = state.responses[key];
+                  const optionBtns = item.options.map((opt, idx) => {
+                    const isPicked = picked === idx;
+                    const isRight = idx === item.answer;
+                    let cls = 'px-2.5 py-0.5 rounded-lg border text-xs sm:text-sm font-semibold transition ';
+                    if (checked || showAns) {
+                      if (isRight) cls += 'border-emerald-500 bg-emerald-100 text-emerald-900';
+                      else if (isPicked && !isRight) cls += 'border-rose-500 bg-rose-100 text-rose-900';
+                      else cls += 'border-slate-200 bg-slate-50 text-slate-500';
+                    } else if (isPicked) {
+                      cls += 'border-indigo-600 bg-indigo-100 text-indigo-900';
+                    } else {
+                      cls += 'border-slate-300 bg-white hover:bg-slate-100 text-slate-800';
+                    }
+                    return `<button type="button" data-mc-key="${key}" data-mc-index="${idx}" class="${cls}">${escapeHtml(opt)}</button>`;
+                  }).join(' <span class="text-slate-400">/</span> ');
+                  return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white text-sm leading-relaxed">
+                      <span class="font-bold text-indigo-700 mr-1">${item.num}.</span>
+                      ${escapeHtml(item.before)} (${optionBtns}) ${escapeHtml(item.after)}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>`;
+        } else if (activeTab === 'vocab') {
+          const groups = ['ALL', 'A–I', 'J–P', 'Q–X'];
+          bodyHtml += `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div class="flex flex-wrap gap-2">
+                ${groups.map((grp) => {
+                  const active = state.studyVocabGroup === grp;
+                  return `<button type="button" data-study-vgroup="${grp}" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">${grp === 'ALL' ? '全部' : `段落 ${grp}`}</button>`;
+                }).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-study-mask="none" class="px-2.5 py-1 rounded-lg text-xs font-medium border ${state.studyMaskMode === 'none' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-300'}">全顯示</button>
+                <button type="button" data-study-mask="en" class="px-2.5 py-1 rounded-lg text-xs font-medium border ${state.studyMaskMode === 'en' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-300'}">遮蓋英文</button>
+                <button type="button" data-study-mask="zh" class="px-2.5 py-1 rounded-lg text-xs font-medium border ${state.studyMaskMode === 'zh' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-300'}">遮蓋中文</button>
+              </div>
+            </div>
+            <input id="study-vocab-search" type="search" value="${escapeHtml(state.studyVocabQuery)}" placeholder="搜尋中文或英文生字..." class="w-full mb-4 px-3.5 py-2 rounded-xl border-2 border-slate-200 focus:border-indigo-500 text-sm outline-none" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${filteredVocab.map((item) => `
+                <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-col gap-1">
+                  <div class="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>#${item.num}</span>
+                    <span>${escapeHtml(item.group)}</span>
+                  </div>
+                  <p class="text-sm font-bold text-indigo-800 ${state.studyMaskMode === 'en' ? 'blur-sm hover:blur-none transition cursor-pointer select-none' : ''}">${escapeHtml(item.en.join(' / '))}</p>
+                  <p class="text-xs sm:text-sm text-slate-700 ${state.studyMaskMode === 'zh' ? 'blur-sm hover:blur-none transition cursor-pointer select-none' : ''}">${escapeHtml(item.zh)}</p>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (activeTab === 'prepositions') {
+          bodyHtml += `
+            <p class="text-xs sm:text-sm text-slate-600 mb-4">30 Preposition Collocations &amp; Dependent Prepositions（Test 2 範圍整理）</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${part.prepositions.map((phrase, idx) => `
+                <div class="p-3 rounded-xl border border-slate-200 bg-white flex items-start gap-2.5 text-sm">
+                  <span class="shrink-0 w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+                  <span class="font-semibold text-slate-800">${escapeHtml(phrase)}</span>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (activeTab === 'wordFamilies') {
+          bodyHtml += `
+            <p class="text-xs sm:text-sm text-slate-600 mb-4">30 Academic Word Families（左右滑動可檢視完整詞性欄位）</p>
+            <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <th class="p-3 font-bold">#</th>
+                    <th class="p-3 font-bold">Core Word</th>
+                    <th class="p-3 font-bold">Noun</th>
+                    <th class="p-3 font-bold">Verb</th>
+                    <th class="p-3 font-bold">Adjective</th>
+                    <th class="p-3 font-bold">Adverb</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${part.wordFamilies.map((wf) => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="p-3 font-semibold text-slate-400">${wf.num}</td>
+                      <td class="p-3 font-bold text-indigo-800">${escapeHtml(wf.core)}</td>
+                      <td class="p-3 text-slate-700">${escapeHtml(wf.noun)}</td>
+                      <td class="p-3 text-slate-700">${escapeHtml(wf.verb)}</td>
+                      <td class="p-3 text-slate-700">${escapeHtml(wf.adj)}</td>
+                      <td class="p-3 text-slate-700">${escapeHtml(wf.adv)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        } else if (activeTab === 'translate') {
+          const currentPassage = part.translations.find((p) => p.id === state.studyPassageId) || part.translations[0];
+          const tMode = state.studyTranslateMode || 'both';
+          bodyHtml += `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div class="flex flex-wrap gap-2">
+                ${part.translations.map((p) => {
+                  const active = p.id === currentPassage.id;
+                  return `<button type="button" data-study-passage="${p.id}" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">${escapeHtml(p.label)}</button>`;
+                }).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-study-tmode="both" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${tMode === 'both' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-300'}">中英對照</button>
+                <button type="button" data-study-tmode="zh" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${tMode === 'zh' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-300'}">只看中文</button>
+                <button type="button" data-study-tmode="en" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${tMode === 'en' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-300'}">只看英文</button>
+              </div>
+            </div>
+            <div class="mb-4 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              ${tMode !== 'zh' ? `<h3 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(currentPassage.title)}</h3>` : ''}
+              ${tMode !== 'en' ? `<p class="text-sm sm:text-base font-semibold text-emerald-800 ${tMode === 'both' ? 'mt-1' : ''}">${escapeHtml(currentPassage.titleZh)}</p>` : ''}
+            </div>
+            <div class="space-y-3">
+              ${currentPassage.paragraphs.map((para) => `
+                <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
+                  <span class="inline-block px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-xs font-bold">段落 ${escapeHtml(para.label)}</span>
+                  ${tMode !== 'zh' ? `<p class="text-sm sm:text-base leading-relaxed text-slate-800">${escapeHtml(para.en)}</p>` : ''}
+                  ${tMode !== 'en' ? `<p class="text-sm sm:text-base leading-relaxed text-emerald-950 ${tMode === 'both' ? 'pt-2 border-t border-slate-100' : ''}">${escapeHtml(para.zh)}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (activeTab === 'summaries') {
+          bodyHtml += `
+            <div class="space-y-5">
+              ${part.summaries.map((art, idx) => `
+                <article class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                  <div class="px-4 py-3.5 bg-emerald-900 text-white flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded bg-emerald-600 text-xs font-bold">篇目 ${idx + 1}</span>
+                      <span class="text-xs text-emerald-100 font-medium">${escapeHtml(art.tag)}</span>
+                    </div>
+                  </div>
+                  <div class="p-4 sm:p-5 space-y-3">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(art.title)}</h3>
+                    <p class="text-sm text-indigo-900 bg-indigo-50 border border-indigo-100 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                      <strong>核心主旨：</strong>${escapeHtml(art.coreIdea)}
+                    </p>
+                    <ul class="space-y-2 text-sm text-slate-700 leading-relaxed list-disc pl-5">
+                      ${art.points.map((pt) => `<li>${escapeHtml(pt)}</li>`).join('')}
+                    </ul>
+                    <div class="pt-2 flex flex-wrap gap-1.5">
+                      ${art.keywords.map((kw) => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(kw)}</span>`).join('')}
+                    </div>
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          `;
+        }
+      }
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">${escapeHtml(part.shortTitle)}</span>
+          <span class="text-xs font-medium text-slate-500">${escapeHtml(part.badge)}</span>
+        </div>
+        <h2 class="text-lg sm:text-2xl font-bold text-slate-900 mb-1">${escapeHtml(part.title)}</h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-6">${escapeHtml(part.instruction)}</p>
+        ${bodyHtml}
+        <div class="mt-6 pt-5 border-t border-slate-200 flex flex-wrap gap-2.5">
+          <button id="check-part-btn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 font-semibold text-sm transition">
+            檢查答案
+          </button>
+          <button id="toggle-answers-btn" type="button" class="px-4 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-semibold text-sm transition">
+            ${showAns ? '隱藏參考答案' : '顯示參考答案'}
+          </button>
+          <button id="reset-part-btn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 font-medium text-sm transition">
+            重設本 Part
+          </button>
+        </div>
+      `;
+    }
+
+    /** Grade the active Part and display a score summary banner */
+    function checkActivePart() {
+      const part = PARTS[state.activePartIndex];
+      state.checkedParts[part.id] = true;
+      let earned = 0;
+      let total = 0;
+
+      if (part.type === 'fill') {
+        part.items.forEach((item) => {
+          item.answers.forEach((acceptedList, bIdx) => {
+            total += 1;
+            const val = state.responses[`${part.id}_q${item.num}_b${bIdx}`] || '';
+            if (isFillCorrect(val, acceptedList)) earned += 1;
+          });
+        });
+      } else if (part.type === 'mc') {
+        part.items.forEach((item) => {
+          total += 1;
+          if (state.responses[`${part.id}_mc_${item.num}`] === item.answer) earned += 1;
+        });
+      } else if (part.type === 'review') {
+        part.mcItems.forEach((item) => {
+          total += 1;
+          if (state.responses[`${part.id}_mc_${item.num}`] === item.answer) earned += 1;
+        });
+        part.errorItems.forEach((item) => {
+          total += 2;
+          if (state.responses[`${part.id}_err_pick_${item.num}`] === item.wrongText) earned += 1;
+          if (isFillCorrect(state.responses[`${part.id}_err_fix_${item.num}`] || '', item.corrections)) earned += 1;
+        });
+      } else if (part.type === 'rewrite') {
+        const itemsToGrade = part.singleRandomMode
+          ? part.items.filter((it) => it.num === state.randomRewriteNum)
+          : part.items;
+        itemsToGrade.forEach((item) => {
+          total += 1;
+          const val = state.responses[`${part.id}_rw_${item.num}`] || '';
+          if (item.accept && isFillCorrect(val, item.accept)) earned += 1;
+          else if (item.keywords && item.keywords.some((kw) => normalizeText(val).includes(kw))) earned += 1;
+        });
+      } else if (part.type === 'composing') {
+        total = part.steps.length;
+        earned = part.steps.filter((_, idx) => Boolean(state.stepChecks[`${part.id}_step_${idx}`])).length;
+      } else if (part.type === 'vocab_zh_en') {
+        const list = state.vocabGroup === 'ALL'
+          ? part.items
+          : part.items.filter((item) => item.group === state.vocabGroup);
+        list.forEach((item) => {
+          total += 1;
+          if (isFillCorrect(state.responses[`${part.id}_v_${item.num}`] || '', item.en)) earned += 1;
+        });
+      } else if (part.type === 'study') {
+        part.activity1.forEach((item) => {
+          total += 1;
+          if (state.responses[`${part.id}_a1_${item.num}`] === item.answer) earned += 1;
+        });
+      }
+
+      saveState();
+      renderTabs();
+      renderActivePart();
+      showToast(`${part.shortTitle} 批改完成：${earned} / ${total}`, earned === total ? 'success' : 'info');
+    }
+
+    /** Clear saved answers for only the active Part */
+    function resetActivePart() {
+      const part = PARTS[state.activePartIndex];
+      const prefix = `${part.id}_`;
+      Object.keys(state.responses).forEach((k) => {
+        if (k.startsWith(prefix)) delete state.responses[k];
+      });
+      Object.keys(state.stepChecks).forEach((k) => {
+        if (k.startsWith(prefix)) delete state.stepChecks[k];
+      });
+      delete state.checkedParts[part.id];
+      delete state.showAnswers[part.id];
+      saveState();
+      renderTabs();
+      renderActivePart();
+      showToast(`已重設 ${part.shortTitle}`, 'warn');
+    }
+
+    /** Event delegation for tabs, inputs, word banks, choices, and action buttons */
+    document.addEventListener('click', (event) => {
+      const tabBtn = event.target.closest('[data-tab-index]');
+      if (tabBtn) {
+        state.currentView = 'practice';
+        state.activePartIndex = Number(tabBtn.dataset.tabIndex);
+        saveState();
+        renderTabs();
+        renderHomeView();
+        renderActivePart();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (event.target.id === 'go-home-btn') {
+        state.currentView = 'home';
+        saveState();
+        renderTabs();
+        renderHomeView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (event.target.id === 'continue-last-btn') {
+        state.currentView = 'practice';
+        saveState();
+        renderTabs();
+        renderHomeView();
+        renderActivePart();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (event.target.id === 'draw-random-rewrite-btn') {
+        const part = PARTS[state.activePartIndex];
+        pickRandomRewriteItem(part, state.randomRewriteNum);
+        delete state.checkedParts[part.id];
+        delete state.showAnswers[part.id];
+        saveState();
+        renderTabs();
+        renderActivePart();
+        return;
+      }
+
+      const bankBtn = event.target.closest('[data-bank-word]');
+      if (bankBtn) {
+        const word = bankBtn.dataset.bankWord;
+        let targetInput = state.focusedInputId ? document.getElementById(state.focusedInputId) : null;
+        if (!targetInput) {
+          targetInput = document.querySelector('#part-container input[type="text"]:not([data-step-key])');
+        }
+        if (targetInput && targetInput.dataset.inputId) {
+          targetInput.value = word;
+          state.responses[targetInput.dataset.inputId] = word;
+          state.focusedInputId = targetInput.dataset.inputId;
+          saveState();
+          targetInput.focus();
+        }
+        return;
+      }
+
+      const mcBtn = event.target.closest('[data-mc-key]');
+      if (mcBtn) {
+        state.responses[mcBtn.dataset.mcKey] = Number(mcBtn.dataset.mcIndex);
+        saveState();
+        renderActivePart();
+        return;
+      }
+
+      const errBtn = event.target.closest('[data-err-pick]');
+      if (errBtn) {
+        state.responses[errBtn.dataset.errPick] = errBtn.dataset.errVal;
+        saveState();
+        renderActivePart();
+        return;
+      }
+
+      const vocabGroupBtn = event.target.closest('[data-vocab-group]');
+      if (vocabGroupBtn) {
+        state.vocabGroup = vocabGroupBtn.dataset.vocabGroup;
+        saveState();
+        renderActivePart();
+        return;
+      }
+
+      const studyTabBtn = event.target.closest('[data-study-tab]');
+      if (studyTabBtn) {
+        state.studyTab = studyTabBtn.dataset.studyTab;
+        saveState();
+        renderActivePart();
+        return;
+      }
+
+      const studyVGroupBtn = event.target.closest('[data-study-vgroup]');
+      if (studyVGroupBtn) {
+        state.studyVocabGroup = studyVGroupBtn.dataset.studyVgroup;
+        saveState();
+        renderActivePart();
+        return;
+      }
+
+      const studyMaskBtn = event.target.closest('[data-study-mask]');
+      if (studyMaskBtn) {
+        state.studyMaskMode = studyMaskBtn.dataset.studyMask;
+        saveState();
+        renderActivePart();
+        return;
+      }
+
+      const studyPassageBtn = event.target.closest('[data-study-passage]');
+      if (studyPassageBtn) {
+        state.studyPassageId = studyPassageBtn.dataset.studyPassage;
+        saveState();
+        renderActivePart();
+        return;
+      }
+
+      const studyTModeBtn = event.target.closest('[data-study-tmode]');
+      if (studyTModeBtn) {
+        state.studyTranslateMode = studyTModeBtn.dataset.studyTmode;
+        saveState();
+        renderActivePart();
+        return;
+      }
+
+      if (event.target.id === 'check-part-btn') {
+        checkActivePart();
+        return;
+      }
+
+      if (event.target.id === 'toggle-answers-btn') {
+        const part = PARTS[state.activePartIndex];
+        state.showAnswers[part.id] = !state.showAnswers[part.id];
+        saveState();
+        renderActivePart();
+        return;
+      }
+
+      if (event.target.id === 'reset-part-btn') {
+        resetActivePart();
+        return;
+      }
+
+      if (event.target.id === 'reset-all-btn') {
+        state.responses = {};
+        state.checkedParts = {};
+        state.showAnswers = {};
+        state.stepChecks = {};
+        state.showModelEssay = false;
+        state.randomRewriteNum = null;
+        saveState();
+        renderTabs();
+        renderHomeView();
+        renderActivePart();
+        showToast('已重設全部作答紀錄', 'warn');
+        return;
+      }
+
+      if (event.target.id === 'prev-part-btn' && state.activePartIndex > 0) {
+        state.activePartIndex -= 1;
+        saveState();
+        renderTabs();
+        renderActivePart();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (event.target.id === 'next-part-btn' && state.activePartIndex < PARTS.length - 1) {
+        state.activePartIndex += 1;
+        saveState();
+        renderTabs();
+        renderActivePart();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+    });
+
+    document.addEventListener('input', (event) => {
+      if (event.target.id === 'study-vocab-search') {
+        state.studyVocabQuery = event.target.value;
+        saveState();
+        const pos = event.target.selectionStart;
+        renderActivePart();
+        const nextSearch = document.getElementById('study-vocab-search');
+        if (nextSearch) {
+          nextSearch.focus();
+          nextSearch.setSelectionRange(pos, pos);
+        }
+        return;
+      }
+      if (event.target.dataset && event.target.dataset.inputId) {
+        state.responses[event.target.dataset.inputId] = event.target.value;
+        saveState();
+      }
+    });
+
+    document.addEventListener('focusin', (event) => {
+      if (event.target.dataset && event.target.dataset.inputId) {
+        state.focusedInputId = event.target.dataset.inputId;
+      }
+    });
+
+    document.addEventListener('change', (event) => {
+      if (event.target.dataset && event.target.dataset.stepKey) {
+        state.stepChecks[event.target.dataset.stepKey] = event.target.checked;
+        saveState();
+        renderActivePart();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTabs();
+      renderHomeView();
+      renderActivePart();
+    });
+  </script>
+</body>
+</html>
